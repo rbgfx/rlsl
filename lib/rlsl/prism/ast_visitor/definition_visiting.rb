@@ -93,7 +93,9 @@ module RLSL
 
         def visit_def(node)
           params = extract_required_params(node.parameters)
+          @inside_helper = true
           body = visit_with_scoped_vars(node.body, params: params)
+          @inside_helper = false
           IR::FunctionDefinition.new(node.name.to_sym, params, body)
         end
 

@@ -164,6 +164,8 @@ end
 
 Every Ruby helper function needs a complete declaration in `functions`; parameter names and order must match the Ruby method definition. This prevents unknown parameters from silently becoming floats.
 
+Helpers read uniforms through `u`, as in `u.time`, whatever the fragment calls that parameter. `frag_coord` and `resolution` exist only in the fragment, so pass them to a helper that needs them.
+
 ### Fragment Parameters and Explicit Source
 
 Fragment parameters are positional. The first parameter is the fragment coordinate (`vec2`), the second is the resolution (`vec2`), and the third is the uniform object. Their Ruby names may be changed; generated target code uses the canonical names `frag_coord`, `resolution`, and `u`. A fragment returns a `vec3` color.

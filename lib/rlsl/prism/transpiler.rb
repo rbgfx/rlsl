@@ -11,6 +11,7 @@ require_relative "ast_visitor"
 require_relative "type_inference"
 require_relative "target_capability_validator"
 require_relative "definition_sorter"
+require_relative "helper_uniforms"
 require_relative "mutation_analyzer"
 require_relative "return_flow_validator"
 require_relative "emitters/base_emitter"
@@ -36,11 +37,16 @@ module RLSL
         IR::Traversal.each(ir).grep(IR::FunctionDefinition).to_h { |function| [function.name, :ruby] }
       end
 
-      def initialize(uniforms = {}, custom_functions = {}, globals: {}, helpers: {}, fragment_type: nil)
+      def self.helper_uniforms_in(ir)
+        IR::Traversal.each(ir).grep(IR::FunctionDefinition).to_h { |function| [function.name, function.uniforms] }
+      end
+
+      def initialize(uniforms = {}, custom_functions = {}, globals: {}, helpers: {}, helper_uniforms: {}, fragment_type: nil)
         @uniforms = uniforms
         @custom_functions = custom_functions
         @globals = globals
         @helpers = helpers
+        @helper_uniforms = helper_uniforms
         @fragment_type = fragment_type
         @source_extractor = SourceExtractor.new
       end
@@ -122,6 +128,7 @@ module RLSL
         apply_function_signatures(ir, function_signatures || {})
         MutationAnalyzer.new.analyze(ir)
         infer_ir(ir)
+        HelperUniforms.annotate(ir, @helper_uniforms)
         CompilationUnit.new(source_unit: unit, ir: ir)
       end
 

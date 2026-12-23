@@ -46,6 +46,7 @@ module RLSL
         @parameter_types = { frag_coord: :vec2, resolution: :vec2, u: :uniforms }.merge(positional_types)
         @parameter_bindings = { frag_coord: :frag_coord, resolution: :resolution, u: :u }
         @implicit_loop_index = 0
+        @inside_helper = false
         @source_identifiers = Set.new
         params.each_with_index do |name, index|
           @parameter_bindings[name.to_sym] = %i[frag_coord resolution u][index]

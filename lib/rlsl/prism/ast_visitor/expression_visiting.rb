@@ -69,6 +69,10 @@ module RLSL
           args = node.arguments&.arguments&.map { |arg| normalize_expression(visit(arg)) } || []
 
           if parameter_reference_call?(method_name, receiver, args)
+            if @inside_helper && %w[frag_coord resolution].include?(method_name)
+              raise UnsupportedSyntaxError, "#{method_name} is only available in the fragment; pass it to the helper"
+            end
+
             return IR::VarRef.new(emitted_parameter_name(method_name), infer_param_type(method_name))
           end
           return IR::UnaryOp.new("-", receiver) if method_name == "-@" && receiver

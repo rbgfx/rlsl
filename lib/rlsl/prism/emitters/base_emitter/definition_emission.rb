@@ -11,7 +11,7 @@ module RLSL
             name = function_name(node.name)
             params = node.params.map do |param|
               "#{type_name(node.param_types[param] || :float)} #{variable_name(param)}"
-            end.join(", ")
+            end.concat(uniform_parameters(node.uniforms)).join(", ")
 
             if node.return_type.is_a?(Array)
               struct_def = emit_result_struct(name, node.return_type)
@@ -27,6 +27,10 @@ module RLSL
 
           def function_alias(_name)
             ""
+          end
+
+          def uniform_parameters(_uniforms)
+            []
           end
 
           def emit_result_struct(func_name, types)

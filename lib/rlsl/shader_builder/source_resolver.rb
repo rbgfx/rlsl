@@ -59,6 +59,7 @@ module RLSL
         @fragment_transpiler ||= build_transpiler(
           globals: helper_globals,
           helpers: helper_origins,
+          helper_uniforms: helper_uniforms,
           fragment_type: :vec3
         )
       end
@@ -77,6 +78,10 @@ module RLSL
 
         called = @definition.helpers_block.call.to_s.scan(/\b([A-Za-z_]\w*)\s*\(/).flatten.map(&:to_sym)
         (@definition.custom_functions.keys & called).to_h { |name| [name, :c] }
+      end
+
+      def helper_uniforms
+        ruby_helpers? && @definition.helpers_block ? Prism::Transpiler.helper_uniforms_in(helpers_compilation.ir) : {}
       end
 
       def helpers_compilation

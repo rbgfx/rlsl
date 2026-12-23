@@ -96,6 +96,7 @@ module RLSL
         attr_reader :name, :args, :receiver
         attr_accessor :expected_arg_types
         attr_accessor :helper
+        attr_accessor :uniforms
 
         visits :visit_func_call
 
@@ -105,6 +106,7 @@ module RLSL
           @args = args
           @receiver = receiver
           @helper = nil
+          @uniforms = {}
           @expected_arg_types = []
           @type = type
         end

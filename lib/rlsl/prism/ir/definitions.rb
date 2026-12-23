@@ -23,7 +23,7 @@ module RLSL
 
       class FunctionDefinition < Node
         attr_reader :name, :params, :body
-        attr_accessor :return_type, :param_types
+        attr_accessor :return_type, :param_types, :uniforms
 
         visits :visit_function_definition
 
@@ -34,6 +34,7 @@ module RLSL
           @body = body
           @return_type = return_type
           @param_types = param_types
+          @uniforms = {}
           @type = return_type
         end
       end

@@ -40,6 +40,8 @@ module RLSL
           }
         ).freeze
 
+        TEXTURE_PARAMETER_PREFIX = "_rlsl_texture_"
+
         protected
 
         def target
@@ -50,6 +52,23 @@ module RLSL
           return "constant " if module_scope?
 
           node.is_const ? "const " : ""
+        end
+
+        # Textures are kernel parameters and not fields of the uniform buffer.
+        def uniform_parameters(uniforms)
+          textures, values = uniforms.partition { |_name, type| type == :sampler2D }
+          parameters = textures.map { |name, type| "#{type_name(type)} #{TEXTURE_PARAMETER_PREFIX}#{name}" }
+          values.empty? ? parameters : ["constant Uniforms& _rlsl_u", *parameters]
+        end
+
+        def uniform_arguments(uniforms)
+          textures, values = uniforms.partition { |_name, type| type == :sampler2D }
+          arguments = textures.map { |name, type| IR::FieldAccess.new(uniform_reference, name, type) }
+          values.empty? ? arguments : [uniform_reference, *arguments]
+        end
+
+        def emit_var_ref(node)
+          node.type == :uniforms && module_scope? ? "_rlsl_u" : super
         end
 
         def component_names(field)
@@ -84,7 +103,9 @@ module RLSL
         end
 
         def emit_field_access(node)
-          return ReservedNames.escape(node.field, target) if node.receiver.type == :uniforms && node.type == :sampler2D
+          if node.receiver.type == :uniforms && node.type == :sampler2D
+            return module_scope? ? "#{TEXTURE_PARAMETER_PREFIX}#{node.field}" : ReservedNames.escape(node.field, target)
+          end
 
           code = super
           return "(#{code} != 0)" if node.receiver.type == :uniforms && node.type == :bool

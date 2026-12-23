@@ -218,8 +218,24 @@ module RLSL
           node.value ? "1" : "0"
         end
 
+        def uniform_parameters(uniforms)
+          uniforms.empty? ? [] : ["const Uniforms *_rlsl_u"]
+        end
+
+        def uniform_arguments(uniforms)
+          uniforms.empty? ? [] : [uniform_reference]
+        end
+
+        def emit_var_ref(node)
+          return super unless node.type == :uniforms
+
+          module_scope? ? "_rlsl_u" : "&u"
+        end
+
         def emit_field_access(node)
-          return super if node.receiver.type == :uniforms
+          if node.receiver.type == :uniforms
+            return "#{module_scope? ? '_rlsl_u->' : 'u.'}#{ReservedNames.escape(node.field, target)}"
+          end
 
           field = node.field.to_s
           if Builtins.single_component_field?(field)

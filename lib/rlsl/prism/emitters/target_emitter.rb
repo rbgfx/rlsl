@@ -10,10 +10,19 @@ module RLSL
           return super unless node.helper?
 
           name = function_name(node.name, origin: node.helper)
-          emit_named_call(name, node.args, receiver: node.receiver, expected_types: node.expected_arg_types)
+          arguments = node.args + uniform_arguments(node.uniforms)
+          emit_named_call(name, arguments, receiver: node.receiver, expected_types: node.expected_arg_types)
         end
 
         protected
+
+        def uniform_arguments(_uniforms)
+          []
+        end
+
+        def uniform_reference
+          IR::VarRef.new(:u, :uniforms)
+        end
 
         def type_name(type)
           profile.type_map[type&.to_sym] || default_type_name
