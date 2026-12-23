@@ -10,6 +10,7 @@ module RLSL
         :texture_functions,
         :default_type_name,
         :math_functions,
+        :int_functions,
         :vector_ops,
         :call_resolver,
         :binary_op_resolver,
@@ -23,6 +24,7 @@ module RLSL
             texture_functions: attributes.fetch(:texture_functions, {}).freeze,
             default_type_name: attributes.fetch(:default_type_name, "float"),
             math_functions: attributes.fetch(:math_functions, {}).freeze,
+            int_functions: attributes.fetch(:int_functions, {}).freeze,
             vector_ops: attributes.fetch(:vector_ops, {}).freeze,
             call_resolver: attributes[:call_resolver],
             binary_op_resolver: attributes[:binary_op_resolver]

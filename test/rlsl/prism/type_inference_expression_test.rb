@@ -56,10 +56,10 @@ class PrismTypeInferenceExpressionTest < Test::Unit::TestCase
 
   test "builtin calls validate argument types" do
     error = assert_raise(RLSL::Prism::SignatureError) do
-      infer(RLSL::Prism::IR::FuncCall.new(:sin, [var(:uv, :vec2)]))
+      infer(RLSL::Prism::IR::FuncCall.new(:sin, [RLSL::Prism::IR::BoolLiteral.new(true)]))
     end
 
-    assert_include error.message, "expected float, got vec2"
+    assert_include error.message, "expected float, got bool"
   end
 
   test "custom calls validate declared parameter types when present" do

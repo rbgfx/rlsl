@@ -24,6 +24,7 @@ module RLSL
           return resolved_call if resolved_call
 
           name = node.name.to_sym
+          return emit_modulo(*node.args, node.type) if name == :mod
 
           constructor_name = profile.vector_constructors[name] || profile.matrix_constructors[name]
           if constructor_name
@@ -40,6 +41,8 @@ module RLSL
         end
 
         def emit_binary_op(node)
+          return emit_modulo(node.left, node.right, node.type) if node.operator == "%" && node.type != :int
+
           resolved_binary_op = emit_profile_binary_op(node)
           return resolved_binary_op if resolved_binary_op
           return emit_promoted_binary_op(node) if needs_float_promotion?(node)
@@ -81,8 +84,21 @@ module RLSL
 
         def emit_typed_argument(node, expected_type)
           return emit_float_operand(node) if expected_type == :float
+          return widen(node, expected_type) if Builtins.vector_type?(expected_type) && Builtins.scalar_type?(node.type)
 
           emit(node)
+        end
+
+        def widen(node, vector_type)
+          "#{profile.vector_constructors.fetch(vector_type)}(#{emit_float_operand(node)})"
+        end
+
+        def emit_modulo(left, right, type)
+          emit_named_call(modulo_function(type), [left, right], expected_types: [type, type])
+        end
+
+        def modulo_function(_type)
+          "rlsl_mod"
         end
 
         def needs_float_promotion?(node)

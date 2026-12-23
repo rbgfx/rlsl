@@ -228,10 +228,20 @@ Scalar and vector uniforms (`bool`, `int`, `float`, and `vec2` through `vec4`) a
 
 RLSL supports common shader functions:
 
-- Math: `sin`, `cos`, `tan`, `sqrt`, `pow`, `exp`, `log`, `abs`, `floor`, `ceil`
-- Vector: `normalize`, `length`, `dot`, `cross`, `reflect`, `refract`
-- Interpolation: `mix`, `clamp`, `smoothstep`
-- Other: `fract`, `min`, `max`
+- Math: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `pow`, `exp`, `log`, `abs`, `sign`, `floor`, `ceil`, `fract`, `mod`
+- Range: `min`, `max`, `clamp`, `mix`, `step`, `smoothstep`
+- Vector: `normalize`, `length`, `distance`, `dot`, `cross`, `reflect`, `refract`
+
+Math and range functions accept floats or vectors, and apply to each component of a vector. As in GLSL, some arguments may be a float next to a vector:
+
+```ruby
+max(color, 0.0)
+clamp(color, 0.0, 1.0)
+mod(position, 2.0)
+mix(a, b, 0.5)
+step(0.5, uv)
+smoothstep(0.0, 1.0, uv)
+```
 
 ## Constants
 

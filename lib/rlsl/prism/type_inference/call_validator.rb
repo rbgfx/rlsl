@@ -7,7 +7,7 @@ module RLSL
         validate_signature!(
           node.name,
           arg_types,
-          signature[:args],
+          expected_types(arg_types, signature),
           variadic: signature[:variadic],
           min_args: signature[:min_args]
         ) unless skip_builtin_validation?(node, signature)
@@ -25,6 +25,13 @@ module RLSL
       end
 
       private
+
+      def expected_types(arg_types, signature)
+        return signature[:args] unless signature.key?(:componentwise) && arg_types.length <= signature[:args].length
+
+        required = Builtins.componentwise_arg_types(signature, arg_types)
+        required + signature[:args].drop(arg_types.length)
+      end
 
       def validate_signature!(name, arg_types, expected_types, variadic: false, min_args: nil)
         validate_argument_count!(name, arg_types.length, expected_types.length, variadic: variadic, min_args: min_args)

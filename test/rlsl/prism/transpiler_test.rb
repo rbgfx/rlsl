@@ -151,10 +151,10 @@ class PrismTranspilerTest < Test::Unit::TestCase
 
   test "compile_source raises for invalid builtin function calls" do
     error = assert_raise(RLSL::Prism::SignatureError) do
-      @transpiler.compile_source("x = sin(vec2(1.0, 2.0))\nreturn x")
+      @transpiler.compile_source("x = sin(mat2(1.0))\nreturn x")
     end
 
-    assert_include error.message, "expected float, got vec2"
+    assert_include error.message, "expected float, got mat2"
   end
 
   test "IR nodes retain source locations after parameter extraction" do

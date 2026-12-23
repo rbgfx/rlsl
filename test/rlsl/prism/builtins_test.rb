@@ -57,14 +57,6 @@ class PrismBuiltinsTest < Test::Unit::TestCase
     assert_equal :vec3, RLSL::Prism::Builtins.resolve_return_type(:first, [:vec3, :float])
   end
 
-  test "resolve_return_type for second arg" do
-    assert_equal :vec2, RLSL::Prism::Builtins.resolve_return_type(:second, [:float, :vec2])
-  end
-
-  test "resolve_return_type for third arg" do
-    assert_equal :vec4, RLSL::Prism::Builtins.resolve_return_type(:third, [:float, :float, :vec4])
-  end
-
   test "resolve_return_type for symbol returns symbol" do
     assert_equal :float, RLSL::Prism::Builtins.resolve_return_type(:float, [])
   end
@@ -73,12 +65,11 @@ class PrismBuiltinsTest < Test::Unit::TestCase
     assert_equal :float, RLSL::Prism::Builtins.resolve_return_type(:floating, [:int])
     assert_equal :vec3, RLSL::Prism::Builtins.resolve_return_type(:floating, [:vec3])
     assert_equal :float, RLSL::Prism::Builtins.resolve_return_type(:common, %i[int float])
-    assert_equal :float, RLSL::Prism::Builtins.resolve_return_type(:interpolated, %i[int int float])
     assert_nil RLSL::Prism::Builtins.resolve_return_type(:common, %i[bool bool])
   end
 
   test "function_signature returns signature" do
-    sig = RLSL::Prism::Builtins.function_signature(:sin)
+    sig = RLSL::Prism::Builtins.function_signature(:dot)
     assert_equal :float, sig[:returns]
   end
 

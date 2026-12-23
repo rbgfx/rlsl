@@ -74,7 +74,7 @@ module RLSL
           return IR::BinaryOp.new(method_name, receiver, args.first) if binary_operator_call?(method_name, receiver, args)
           return IR::ArrayIndex.new(receiver, args.first) if method_name == "[]" && receiver && args.length == 1
 
-          IR::FuncCall.new(method_name.to_sym, args, receiver)
+          IR::FuncCall.new(method_name.to_sym, [receiver, *args].compact)
         end
 
         def visit_and(node)

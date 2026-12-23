@@ -3,7 +3,23 @@
 module RLSL
   class CodeGenerator
     module MathPrelude
+      VECTOR_COMPONENTS = { vec2: %w[x y], vec3: %w[x y z], vec4: %w[x y z w] }.freeze
+
       module_function
+
+      def componentwise_functions
+        scalar_functions = Prism::Emitters::CEmitter::PROFILE.math_functions.merge(mod: "rlsl_mod")
+        Prism::Builtins::FUNCTIONS.select { |name, _signature| Prism::Builtins.componentwise?(name) }.flat_map do |name, signature|
+          parameters = %w[a b c].first(name == :atan ? 1 : signature[:args].length)
+          VECTOR_COMPONENTS.map do |type, components|
+            values = components.map do |component|
+              "#{scalar_functions.fetch(name)}(#{parameters.map { |parameter| "#{parameter}.#{component}" }.join(', ')})"
+            end
+            "static inline #{type} rlsl_#{name}_#{type}(#{parameters.map { |parameter| "#{type} #{parameter}" }.join(', ')}) " \
+              "{ return (#{type}){#{values.join(', ')}}; }"
+          end
+        end.join("\n")
+      end
 
       def code
         <<~C
@@ -138,6 +154,13 @@ module RLSL
             float t = clamp_f((x - edge0) / (edge1 - edge0), 0.0f, 1.0f);
             return t * t * (3.0f - 2.0f * t);
           }
+
+          static inline int rlsl_sign_int(int x) { return (x > 0) - (x < 0); }
+          static inline int rlsl_min_int(int a, int b) { return b < a ? b : a; }
+          static inline int rlsl_max_int(int a, int b) { return a < b ? b : a; }
+          static inline int rlsl_clamp_int(int x, int lo, int hi) { return x < lo ? lo : (x > hi ? hi : x); }
+
+          #{componentwise_functions}
 
           static inline float hash21(vec2 p) {
             float dot = p.x * 12.9898f + p.y * 78.233f;

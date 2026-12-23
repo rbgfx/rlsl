@@ -27,7 +27,7 @@ module RLSL
 
           constexpr sampler rlsl_texture_sampler(coord::normalized, address::clamp_to_edge, filter::linear);
 
-          float rlsl_mod(float x, float y) {
+          template <typename T> T rlsl_mod(T x, T y) {
               return x - y * floor(x / y);
           }
 

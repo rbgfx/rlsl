@@ -5,8 +5,13 @@ module RLSL
     module Builtins
       module FunctionRegistry
         ALL_TARGETS = %i[c glsl wgsl msl].freeze
-        META_TYPES = %i[any same first second third common floating interpolated].freeze
+        META_TYPES = %i[any same first common floating].freeze
 
+        # :componentwise functions apply to a scalar, or to each component of
+        # vectors of one size. The array lists the arguments that may be scalars
+        # next to a vector, which are the overloads GLSL provides.
+        # :scalar_overload marks functions that every target declares with those
+        # scalars, so they need no widening.
         FUNCTIONS = {
           vec2: { args: %i[any any], returns: :vec2, variadic: true, min_args: 1 },
           vec3: { args: %i[any any any], returns: :vec3, variadic: true, min_args: 1 },
@@ -16,31 +21,31 @@ module RLSL
           mat3: { args: %i[any any any any any any any any any], returns: :mat3, variadic: true, min_args: 1, targets: %i[glsl wgsl msl] },
           mat4: { args: %i[any any any any any any any any any any any any any any any any], returns: :mat4, variadic: true, min_args: 1, targets: %i[glsl wgsl msl] },
 
-          sin: { args: [:float], returns: :float },
-          cos: { args: [:float], returns: :float },
-          tan: { args: [:float], returns: :float },
-          asin: { args: [:float], returns: :float },
-          acos: { args: [:float], returns: :float },
-          atan: { args: %i[float float], returns: :float, variadic: true, min_args: 1 },
-          atan2: { args: %i[float float], returns: :float },
+          sin: { args: [:float], returns: :floating, componentwise: [] },
+          cos: { args: [:float], returns: :floating, componentwise: [] },
+          tan: { args: [:float], returns: :floating, componentwise: [] },
+          asin: { args: [:float], returns: :floating, componentwise: [] },
+          acos: { args: [:float], returns: :floating, componentwise: [] },
+          atan: { args: %i[float float], returns: :floating, variadic: true, min_args: 1, componentwise: [] },
+          atan2: { args: %i[float float], returns: :floating, componentwise: [] },
 
-          pow: { args: %i[float float], returns: :float },
-          exp: { args: [:float], returns: :float },
-          log: { args: [:float], returns: :float },
-          sqrt: { args: [:any], returns: :floating },
+          pow: { args: %i[float float], returns: :floating, componentwise: [] },
+          exp: { args: [:float], returns: :floating, componentwise: [] },
+          log: { args: [:float], returns: :floating, componentwise: [] },
+          sqrt: { args: [:float], returns: :floating, componentwise: [] },
 
-          abs: { args: [:any], returns: :same },
-          sign: { args: [:any], returns: :same },
-          floor: { args: [:any], returns: :floating },
-          ceil: { args: [:any], returns: :floating },
-          fract: { args: [:any], returns: :floating },
-          mod: { args: %i[float float], returns: :float },
-          min: { args: %i[any any], returns: :common },
-          max: { args: %i[any any], returns: :common },
-          clamp: { args: %i[any any any], returns: :common },
-          mix: { args: %i[any any float], returns: :interpolated },
-          step: { args: %i[float any], returns: :second },
-          smoothstep: { args: %i[float float any], returns: :third },
+          abs: { args: [:float], returns: :common, componentwise: [] },
+          sign: { args: [:float], returns: :common, componentwise: [] },
+          floor: { args: [:float], returns: :floating, componentwise: [] },
+          ceil: { args: [:float], returns: :floating, componentwise: [] },
+          fract: { args: [:float], returns: :floating, componentwise: [] },
+          mod: { args: %i[float float], returns: :floating, componentwise: [1] },
+          min: { args: %i[float float], returns: :common, componentwise: [1] },
+          max: { args: %i[float float], returns: :common, componentwise: [1] },
+          clamp: { args: %i[float float float], returns: :common, componentwise: [1, 2] },
+          mix: { args: %i[float float float], returns: :floating, componentwise: [2], scalar_overload: true },
+          step: { args: %i[float float], returns: :floating, componentwise: [0] },
+          smoothstep: { args: %i[float float float], returns: :floating, componentwise: [0, 1] },
 
           length: { args: [:any], returns: :float },
           distance: { args: %i[any any], returns: :float },
@@ -79,6 +84,10 @@ module RLSL
           FUNCTIONS[name.to_sym]
         end
 
+        def componentwise?(name)
+          !!function_signature(name)&.key?(:componentwise)
+        end
+
         def supported_on_target?(name, target)
           signature = function_signature(name)
           return false unless signature
@@ -99,8 +108,6 @@ module RLSL
           case rule
           when :same then arg_types.first
           when :first then arg_types.first
-          when :second then arg_types[1]
-          when :third then arg_types[2]
           when :common
             type = OperatorRules.common_type(arg_types)
             type if numeric_type?(type)
@@ -109,13 +116,17 @@ module RLSL
             return :float if type == :int
 
             type if type == :float || OperatorRules.vector_type?(type)
-          when :interpolated
-            type = OperatorRules.common_type(arg_types.first(2))
-            return :float if type == :int
-
-            type if numeric_type?(type)
           when Symbol then rule
           end
+        end
+
+        # Returns the type each argument has to have, given the actual types.
+        def componentwise_arg_types(signature, arg_types)
+          vector = arg_types.find { |type| OperatorRules.vector_type?(type) }
+          scalars = signature[:componentwise]
+          scalars = [] unless scalars.all? { |index| OperatorRules.scalar_type?(arg_types[index]) }
+
+          Array.new(arg_types.length) { |index| scalars.include?(index) ? :float : vector || :float }
         end
 
         def explicit_type?(type)

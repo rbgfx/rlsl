@@ -52,12 +52,8 @@ module RLSL
           true
         end
 
-        def emit_binary_op(node)
-          if node.operator == "%" && (node.left.type != :int || node.right.type != :int)
-            return "mod(#{emit_float_operand(node.left)}, #{emit_float_operand(node.right)})"
-          end
-
-          super
+        def modulo_function(_type)
+          "mod"
         end
 
         def emit_result_struct(func_name, types)

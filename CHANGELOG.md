@@ -10,6 +10,9 @@
 - Added: conditional expressions work on WGSL, except when a branch calls a helper function.
 - Fixed: helpers may call functions and read constants defined below them on C, GLSL, and MSL.
 - Fixed: constants declared in helpers or fragments are valid on GLSL and MSL, may be computed (`normalize(...)`, `COLOR * 0.5`), and `vec3(0.5)` constants fill every component on C and MSL.
+- Added: math and range built-ins (`sin`, `fract`, `max`, `clamp`, `mix`, and so on) accept vectors on every target, including the scalar mixes GLSL allows, such as `max(color, 0.0)`.
+- Fixed: `abs`, `sign`, `min`, `max`, and `clamp` keep integers on C and MSL, so `abs(i) % 3` and `values[clamp(i, 0, 1)]` compile.
+- Fixed: `%` accepts vectors, and built-ins may be called as methods with arguments, as in `x.clamp(0.0, 1.0)`.
 
 ## 1.0.1 - 2026-09-25
 

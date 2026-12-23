@@ -23,6 +23,14 @@ module RLSL
           FunctionRegistry.function_signature(name)
         end
 
+        def componentwise?(name)
+          FunctionRegistry.componentwise?(name)
+        end
+
+        def componentwise_arg_types(signature, arg_types)
+          FunctionRegistry.componentwise_arg_types(signature, arg_types)
+        end
+
         def supported_on_target?(name, target)
           FunctionRegistry.supported_on_target?(name, target)
         end

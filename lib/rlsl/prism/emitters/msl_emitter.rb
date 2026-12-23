@@ -59,19 +59,8 @@ module RLSL
           "#{texture}.sample(rlsl_texture_sampler, #{uv})"
         end
 
-        def emit_binary_op(node)
-          if node.operator == "%" && node.type == :float
-            return "rlsl_mod(#{emit_float_operand(node.left)}, #{emit_float_operand(node.right)})"
-          end
-
-          super
-        end
-
         def emit_func_call(node)
-          if node.name.to_sym == :mod
-            args = node.args.map { |argument| emit_float_operand(argument) }
-            return "rlsl_mod(#{args.join(', ')})"
-          end
+          return "int(sign(#{emit_float_operand(node.args.first)}))" if node.name.to_sym == :sign && node.type == :int
           if node.name.to_sym == :atan && node.args.length == 2
             return emit_named_call("atan2", node.args, expected_types: node.expected_arg_types)
           end

@@ -19,6 +19,15 @@ module RLSL
         ).merge("fmodf" => BaseTranslator.infix_call("%"))
       )
 
+      RUNTIME_FUNCTIONS = %w[vec2 vec3 vec4].to_h do |type|
+        name = "rlsl_mod_#{type}"
+        [name, <<~WGSL]
+          fn #{name}(x: #{type}<f32>, y: #{type}<f32>) -> #{type}<f32> {
+              return x - y * floor(x / y);
+          }
+        WGSL
+      end.freeze
+
       protected
 
       def validate_source_format!(source)
@@ -44,6 +53,7 @@ module RLSL
               return x - y * floor(x / y);
           }
 
+          #{runtime_functions(helpers, fragment)}
           #{helpers}
 
           fn shader_fragment(_rlsl_frag_coord: vec2<f32>, _rlsl_resolution: vec2<f32>) -> vec3<f32> {
@@ -73,6 +83,10 @@ module RLSL
 
       def profile
         PROFILE
+      end
+
+      def runtime_functions(*sources)
+        RUNTIME_FUNCTIONS.select { |name, _code| sources.any? { |source| source.include?("#{name}(") } }.values.join("\n")
       end
 
       def target_float_type

@@ -52,7 +52,6 @@ module RLSL
             min: "fminf",
             max: "fmaxf",
             fract: "fract",
-            mod: "rlsl_mod",
             clamp: "clamp_f",
             mix: "mix_f",
             smoothstep: "smoothstep",
@@ -65,6 +64,13 @@ module RLSL
             "-" => "sub",
             "*" => "mul",
             "/" => "div"
+          },
+          int_functions: {
+            abs: "abs",
+            sign: "rlsl_sign_int",
+            min: "rlsl_min_int",
+            max: "rlsl_max_int",
+            clamp: "rlsl_clamp_int"
           },
           call_resolver: :emit_profile_func_call,
           binary_op_resolver: :emit_profile_binary_op
@@ -93,9 +99,8 @@ module RLSL
         def emit_profile_func_call(node)
           name = node.name.to_sym
           return emit_c_vector_constructor(node) if vector_type?(name)
-          if name == :atan && node.args.length == 2
-            return emit_named_call("atan2f", node.args, expected_types: node.expected_arg_types)
-          end
+          name = :atan2 if name == :atan && node.args.length == 2
+          return emit_componentwise_call(name, node) if Builtins.componentwise?(name) && name != :mod
           if %i[distance cross].include?(name) && vector_type?(node.args.first&.type)
             return emit_named_call("#{node.args.first.type}_#{name}", node.args,
                                    expected_types: node.expected_arg_types)
@@ -104,14 +109,30 @@ module RLSL
             return emit_named_call("#{node.args.first.type}_#{name}", node.args,
                                    expected_types: node.expected_arg_types)
           end
-          if vector_mix_call?(name, node)
-            return emit_named_call("mix_#{vector_suffix(node.args.first.type)}", node.args,
-                                   expected_types: node.expected_arg_types)
-          end
+        end
+
+        def emit_componentwise_call(name, node)
+          function = if name == :mix && vector_type?(node.type) && !vector_type?(node.args.last.type)
+                       "mix_#{vector_suffix(node.type)}"
+                     elsif vector_type?(node.type)
+                       "rlsl_#{name}_#{node.type}"
+                     elsif node.type == :int
+                       profile.int_functions.fetch(name)
+                     else
+                       profile.math_functions.fetch(name)
+                     end
+          emit_named_call(function, node.args, expected_types: node.expected_arg_types)
+        end
+
+        def modulo_function(type)
+          vector_type?(type) ? "rlsl_mod_#{type}" : super
+        end
+
+        def widen(node, vector_type)
+          "#{vector_type}_splat(#{emit_float_operand(node)})"
         end
 
         def emit_profile_binary_op(node)
-          return emit_float_modulo(node) if node.operator == "%" && node.type == :float
           return unless profile.vector_ops.key?(node.operator)
 
           emit_vector_binary_op(node)
@@ -155,20 +176,12 @@ module RLSL
           %i[length normalize dot].include?(name) && vector_type?(node.args.first&.type)
         end
 
-        def vector_mix_call?(name, node)
-          name == :mix && vector_type?(node.args.first&.type)
-        end
-
         def vector_type?(type)
           %i[vec2 vec3 vec4].include?(type)
         end
 
         def vector_suffix(type)
           { vec2: "v2", vec3: "v3", vec4: "v4" }.fetch(type)
-        end
-
-        def emit_float_modulo(node)
-          "rlsl_mod(#{emit_float_operand(node.left)}, #{emit_float_operand(node.right)})"
         end
 
         def emit_vector_binary_op(node)

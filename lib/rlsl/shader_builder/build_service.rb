@@ -92,7 +92,7 @@ module RLSL
         resources = @definition.uniforms.filter_map do |name, type|
           [name, :"#{name}_sampler"] if type == :sampler2D
         end.flatten
-        generated = %i[u output_texture rlsl_mod shader_fragment main]
+        generated = %i[u output_texture rlsl_mod shader_fragment main] + WGSL::Translator::RUNTIME_FUNCTIONS.keys.map(&:to_sym)
         functions = @definition.custom_functions.keys
         conflicts = (resources & (generated + functions)) | (functions & generated)
         return if conflicts.empty?
