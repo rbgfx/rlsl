@@ -10,6 +10,7 @@ require_relative "builtins"
 require_relative "ast_visitor"
 require_relative "type_inference"
 require_relative "target_capability_validator"
+require_relative "definition_sorter"
 require_relative "mutation_analyzer"
 require_relative "return_flow_validator"
 require_relative "emitters/base_emitter"
@@ -111,6 +112,7 @@ module RLSL
 
       def compile_unit(unit, function_signatures: nil)
         ir = build_ir(unit)
+        ir = DefinitionSorter.new.sort(ir) if function_signatures
         apply_function_signatures(ir, function_signatures || {})
         MutationAnalyzer.new.analyze(ir)
         infer_ir(ir)

@@ -38,4 +38,32 @@ class HelperDefinitionsTest < Test::Unit::TestCase
       vec3(GAIN, OFFSET, u.time)
     RUBY
   end
+
+  test "helpers may use functions and constants defined below them" do
+    helpers = <<~RUBY
+      def outer(x)
+        inner(x) + OFFSET
+      end
+
+      def inner(x)
+        x * SCALE
+      end
+
+      OFFSET = 0.25
+      SCALE = 0.5
+    RUBY
+
+    assert_shader_color([0.75, 0.5, 0.25], "vec3(outer(1.0), inner(1.0), OFFSET)", helpers: helpers) do
+      define :outer, returns: :float, params: { x: :float }
+      define :inner, returns: :float, params: { x: :float }
+    end
+  end
+
+  test "helpers keep their source order when it is already valid" do
+    transpiler = RLSL::Prism::Transpiler.new
+    signatures = %i[b a].to_h { |name| [name, { returns: :float, params: {} }] }
+    code = transpiler.transpile_helpers_source("def b\n  1.0\nend\ndef a\n  2.0\nend", :glsl, signatures)
+
+    assert_operator code.index("float b()"), :<, code.index("float a()")
+  end
 end
