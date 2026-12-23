@@ -183,6 +183,17 @@ module RLSL
                           expected_types: operands.map { |operand| Builtins.scalar_type?(operand.type) ? :float : nil })
         end
 
+        def emit_signed_bits(value)
+          "(int)#{value}"
+        end
+
+        # C leaves a shift undefined when it moves bits into the sign or by more than 31 places.
+        def emit_shift(value, operator, count)
+          return "(#{value} >> (#{count} & 31))" if operator == ">>"
+
+          "((int)((unsigned)#{value} << (#{count} & 31)))"
+        end
+
         def emit_array_index(node)
           type = node.array.type
           return "#{type}_component(#{emit(node.array)}, #{emit_index(node.index)})" if vector_type?(type)
@@ -222,7 +233,7 @@ module RLSL
         end
 
         def emit_float_operand(node)
-          return emit(node) unless node.type == :int
+          return super if node.type != :int || unsigned_literal?(node)
 
           "(float)(#{emit(node)})"
         end

@@ -74,7 +74,7 @@ module RLSL
       def extconf_source(ext_name)
         <<~RUBY
           require "mkmf"
-          $CFLAGS << " -O3#{@fast_math ? ' -ffast-math' : ''}"
+          $CFLAGS << " -O3 -fwrapv#{@fast_math ? ' -ffast-math' : ''}"
           if RUBY_PLATFORM =~ /darwin/
             $CFLAGS << " -fblocks"
           end

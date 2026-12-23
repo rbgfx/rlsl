@@ -46,6 +46,7 @@ module RLSL
           return emit_modulo(node.left, node.right, node.type) if node.operator == "%" && node.type != :int
 
           return emit_vector_equality(node) if vector_equality?(node)
+          return emit_bitwise(node) if bitwise?(node)
           return emit_power(node) if node.operator == "**"
           return emit(matrix_product(node)) if matrix_quotient?(node)
 
@@ -62,6 +63,37 @@ module RLSL
           return super unless node.operator == "-" && Builtins.matrix_type?(node.type) && target != :glsl
 
           "(#{emit(IR::BinaryOp.new('*', node.operand, IR::Literal.new(-1.0, :float), node.type))})"
+        end
+
+        # An integer literal gives the bits of a 32-bit integer, so 0xffffffff is -1.
+        def emit_literal(node)
+          return super unless unsigned_literal?(node)
+
+          emit_signed_bits("#{node.value}u")
+        end
+
+        def emit_signed_bits(value)
+          "#{type_name(:int)}(#{value})"
+        end
+
+        def unsigned_literal?(node)
+          node.is_a?(IR::Literal) && node.type == :int && node.value.between?(2**31, 2**32 - 1)
+        end
+
+        def bitwise?(node)
+          Builtins::BINARY_OPERATORS[node.operator] == :bitwise
+        end
+
+        # The targets disagree on the precedence of these operators.
+        def emit_bitwise(node)
+          left, right = [node.left, node.right].map { |operand| emit_with_precedence(operand, node.operator) }
+          return emit_shift(left, node.operator, right) if %w[<< >>].include?(node.operator)
+
+          "(#{left} #{node.operator} #{right})"
+        end
+
+        def emit_shift(value, operator, count)
+          "(#{value} #{operator} #{count})"
         end
 
         def matrix_quotient?(node)
@@ -201,6 +233,7 @@ module RLSL
 
         def emit_float_operand(node)
           return emit(node) unless node.type == :int
+          return format_number(node.value.to_f, type: :float) if unsigned_literal?(node)
 
           "#{type_name(:float)}(#{emit(node)})"
         end

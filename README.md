@@ -251,7 +251,35 @@ Every type can be a uniform on the CPU and Metal. Pass a vector as an array of i
 - `case` with values and ranges, as in `when 1, 2` and `when 0.0...0.5`
 - `n.times`, `(0...n).each`, `for i in 0...n`, `while`, `until`, and `loop do`, with `break` and `next`
 - `+`, `-`, `*`, `/`, `%`, and `**`. Dividing integers gives a float, and so does `**`. A negative base needs an integer exponent, as in `x ** 2`. `%` floors floats as Ruby does, but truncates integers, so `-7 % 3` is `-1`.
+- `&`, `|`, `^`, `~`, `<<`, and `>>` on integers, as in `n ^= n << 13`
 - Comparison (`==`, `<`, and so on) and logical operators (`&&`, `||`, `!`)
+
+### Integers and Bits
+
+Integers have 32 bits on every target, and arithmetic wraps around as it does in GLSL. That is what integer hashes and bitmap patterns need:
+
+```ruby
+RLSL.to_glsl(:grain) do
+  functions do
+    define :hash, returns: :float, params: { x: :int, y: :int }
+  end
+
+  helpers(:ruby) do
+    def hash(x, y)
+      n = x + y * 113
+      n = (n << 13) ^ n
+      n = n * (n * n * 15731 + 789221) + 1376312589
+      float(n & 0x7fffffff) / 2147483647.0
+    end
+  end
+
+  fragment do |frag_coord, resolution, u|
+    vec3(hash(int(frag_coord.x), int(frag_coord.y)))
+  end
+end
+```
+
+`>>` keeps the sign, as it does in Ruby. Mask the result where a GLSL shader shifts a `uint`: `(n >> 28) & 15`. A shift count must be from 0 to 31.
 
 ## Built-in Functions
 

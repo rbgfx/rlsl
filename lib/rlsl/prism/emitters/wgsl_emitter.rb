@@ -126,6 +126,10 @@ module RLSL
           "select(#{else_expr}, #{then_expr}, #{emit(node.condition)})"
         end
 
+        def emit_shift(value, operator, count)
+          "(#{value} #{operator} u32(#{count}))"
+        end
+
         def modulo_function(type)
           Builtins.vector_type?(type) ? "rlsl_mod_#{type}" : super
         end

@@ -12,6 +12,12 @@ module RLSL
           "%" => :arithmetic,
           "**" => :power,
 
+          "&" => :bitwise,
+          "|" => :bitwise,
+          "^" => :bitwise,
+          "<<" => :bitwise,
+          ">>" => :bitwise,
+
           "==" => :comparison,
           "!=" => :comparison,
           "<" => :comparison,
@@ -25,7 +31,8 @@ module RLSL
 
         UNARY_OPERATORS = {
           "-" => :negate,
-          "!" => :not
+          "!" => :not,
+          "~" => :bitwise_not
         }.freeze
 
         module_function
@@ -47,6 +54,10 @@ module RLSL
             :bool
           when :power
             power_result_type(left_type, right_type)
+          when :bitwise
+            return :int if left_type == :int && right_type == :int
+
+            raise SignatureError, "Cannot apply #{op} to #{left_type || :unknown} and #{right_type || :unknown}; both must be integers"
           when :arithmetic
             if matrix_type?(left_type) && vector_type?(right_type)
               matrix_vector_result(left_type)

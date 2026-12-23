@@ -45,6 +45,10 @@ module RLSL
           node.type = node.operand.type
         when "!"
           node.type = :bool
+        when "~"
+          raise SignatureError, "Cannot apply ~ to #{node.operand.type || :unknown}" unless node.operand.type == :int
+
+          node.type = :int
         end
         node
       end

@@ -73,6 +73,7 @@ module RLSL
           end
           return IR::UnaryOp.new("-", receiver) if method_name == "-@" && receiver
           return IR::UnaryOp.new("!", receiver) if method_name == "!" && receiver && args.empty?
+          return IR::UnaryOp.new("~", receiver) if method_name == "~" && receiver
           return visit_receiver_call(method_name, receiver) if receiver_without_arguments?(node, receiver, args)
           return IR::BinaryOp.new(method_name, receiver, args.first) if binary_operator_call?(method_name, receiver, args)
           return IR::ArrayIndex.new(receiver, args.first) if method_name == "[]" && receiver && args.length == 1

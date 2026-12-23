@@ -33,6 +33,7 @@
 - Added: chained assignments, such as `r = g = b = 0.5`. Assignments in any other value are rejected instead of generating invalid code.
 - Added: `sampler2D` uniforms and the texture functions work in native shaders. Pass an object with `width`, `height`, and RGBA `bytes`, such as a `Tessel::Image`, as the uniform's value.
 - Added: matrix uniforms in native and Metal shaders, as an array of the elements by column.
+- Added: the integer operators `&`, `|`, `^`, `~`, `<<`, and `>>`. Integer arithmetic wraps to 32 bits in native shaders too, and literals such as `0xffffffff` give the bits of a 32-bit integer.
 
 ## 1.0.1 - 2026-09-25
 
