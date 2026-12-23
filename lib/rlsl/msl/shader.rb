@@ -1,13 +1,12 @@
 # frozen_string_literal: true
 
+# Shaders for the other targets do not need the optional gem, and searching all
+# installed gems for it takes longer than loading RLSL.
+autoload :Metaco, "metaco"
+
 module RLSL
   module MSL
-    begin
-      require "metaco"
-      METACO_AVAILABLE = true
-    rescue LoadError
-      METACO_AVAILABLE = false
-    end
+    autoload :METACO_AVAILABLE, File.expand_path("metaco", __dir__)
 
     class Shader < RuntimeShader
       COMPILED_HANDLE_CACHE_LIMIT = 64

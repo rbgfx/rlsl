@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "open3"
+require "rbconfig"
+require "tmpdir"
 require_relative "../test_helper"
 
 class MSLShaderTest < Test::Unit::TestCase
@@ -27,6 +30,23 @@ class MSLShaderTest < Test::Unit::TestCase
     shader.render(:handle, 640, 480, { time: 1.0 })
 
     assert_equal [:handle, 640, 480, { time: 1.0 }], captured_args
+  end
+
+  test "metaco is loaded when it is needed" do
+    Dir.mktmpdir("rlsl-metaco") do |directory|
+      File.write(File.join(directory, "metaco.rb"), "module Metaco\n  NAME = 'stub'\nend\nputs 'loaded'\n")
+      source = <<~RUBY
+        require "rlsl"
+        RLSL.to_msl(:plain) { fragment_source "vec3(0.0)" }
+        puts "required"
+        puts %s
+      RUBY
+      { "Metaco::NAME" => "stub", "RLSL::MSL::METACO_AVAILABLE" => "true" }.each do |expression, value|
+        output, status = Open3.capture2e(RbConfig.ruby, "-I", directory, "-I", File.expand_path("../../lib", __dir__), "-e", format(source, expression))
+        assert status.success?, output
+        assert_equal ["required", "loaded", value], output.lines(chomp: true)
+      end
+    end
   end
 
   test "prepare compiles once per handle and retries a failed compilation" do

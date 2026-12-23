@@ -39,6 +39,7 @@
 - Added: assignment to elements of local arrays and vectors (`values[i] = x`, `points[i].x += 1.0`), `Array.new(size, value)`, `array.length`, `array.each`, and `array.each_with_index`.
 - Fixed: native shaders no longer read memory outside of an array when an index is out of range. They use the nearest element. A literal index outside of the array is rejected.
 - Fixed: copying an array or assigning it again is rejected with a clear error instead of generating invalid code.
+- Changed: `require "rlsl"` loads metaco only when `Metaco` or a Metal shader is used. Programs that render on the CPU or generate source start sooner.
 - Fixed: `_` as a variable or block parameter is valid on WGSL.
 
 ## 1.0.1 - 2026-09-25
