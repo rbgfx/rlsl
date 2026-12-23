@@ -18,6 +18,8 @@ module RLSL
           raise SignatureError, "Array elements have incompatible types: #{element_types.uniq.join(', ')}"
         end
 
+        raise SignatureError, "Nested arrays are not supported; use one array and compute the index" if TypeShapes.array?(element_type)
+
         TypeShapes.array(element_type, node.elements.length)
       end
 

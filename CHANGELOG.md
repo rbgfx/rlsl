@@ -35,6 +35,7 @@
 - Added: matrix uniforms in native and Metal shaders, as an array of the elements by column.
 - Added: the integer operators `&`, `|`, `^`, `~`, `<<`, and `>>`. Integer arithmetic wraps to 32 bits in native shaders too, and literals such as `0xffffffff` give the bits of a 32-bit integer.
 - Fixed: helpers may read uniforms (`u.time`) and textures in native and Metal shaders, as they already could on GLSL and WGSL. `frag_coord` and `resolution` in a helper are rejected with a clear error.
+- Fixed: nested arrays are rejected with a clear error instead of generating invalid code.
 
 ## 1.0.1 - 2026-09-25
 

@@ -516,6 +516,14 @@ class IssueRegressionsTest < Test::Unit::TestCase
     assert_include code, "float chosen = (0 ? (float)(1) : 2.5f)"
   end
 
+  test "nested arrays are rejected" do
+    error = assert_raise(RLSL::Prism::SignatureError) do
+      @transpiler.compile_source("values = [[1.0, 2.0], [3.0, 4.0]]\nvec3(values[0][1])")
+    end
+
+    assert_include error.message, "Nested arrays are not supported"
+  end
+
   test "mixed numeric arrays use a common element type" do
     source = "values = [1, 2.5]\nvec3(values[0], values[1], 0.0)"
 
