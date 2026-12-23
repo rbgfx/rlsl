@@ -122,9 +122,13 @@ module RLSL
     def uniform_lines(resolution_line:, &block)
       lines = [resolution_line]
       value_uniforms.each do |name, type|
-        lines << block.call(name, uniform_type_to_target(type))
+        lines << block.call(uniform_field_name(name), uniform_type_to_target(type))
       end
       lines
+    end
+
+    def uniform_field_name(name)
+      ReservedNames.escape(name, uniform_target)
     end
 
     def value_uniforms
@@ -132,7 +136,7 @@ module RLSL
     end
 
     def texture_uniforms
-      @uniforms.select { |_name, type| type.to_sym == :sampler2D }
+      @uniforms.select { |_name, type| type.to_sym == :sampler2D }.transform_keys { |name| uniform_field_name(name) }
     end
 
     def indent_source(source, spaces)

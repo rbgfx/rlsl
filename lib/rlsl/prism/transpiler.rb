@@ -32,10 +32,15 @@ module RLSL
 
       attr_reader :uniforms, :custom_functions
 
-      def initialize(uniforms = {}, custom_functions = {}, globals: {})
+      def self.helpers_in(ir)
+        IR::Traversal.each(ir).grep(IR::FunctionDefinition).to_h { |function| [function.name, :ruby] }
+      end
+
+      def initialize(uniforms = {}, custom_functions = {}, globals: {}, helpers: {})
         @uniforms = uniforms
         @custom_functions = custom_functions
         @globals = globals
+        @helpers = helpers
         @source_extractor = SourceExtractor.new
       end
 
@@ -120,7 +125,12 @@ module RLSL
       end
 
       def infer_ir(ir)
-        inference = TypeInference.new(@uniforms, @custom_functions, globals: @globals)
+        inference = TypeInference.new(
+          @uniforms,
+          @custom_functions,
+          globals: @globals,
+          helpers: @helpers.merge(self.class.helpers_in(ir))
+        )
         register_pipeline_symbols(inference)
         inference.infer(ir)
       end

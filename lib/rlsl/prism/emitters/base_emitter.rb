@@ -75,11 +75,13 @@ module RLSL
           @emit_depth = 0
           @module_scope = false
           @occupied_names = Set.new
+          @called_helpers = Set.new
         end
 
         def emit(node, needs_return: false)
           if @emit_depth.zero?
             @occupied_names = source_names(node)
+            @called_helpers = called_helpers(node)
             @module_scope = !needs_return
           end
           @emit_depth += 1
@@ -127,8 +129,19 @@ module RLSL
           needs_parentheses ? "(#{code})" : code
         end
 
-        def function_name(name)
-          name.to_s
+        def target
+          nil
+        end
+
+        def function_name(name, origin: :ruby)
+          origin == :ruby ? ReservedNames.escape_helper(name, target) : name.to_s
+        end
+
+        def variable_name(name)
+          return name.to_s unless target
+          return "#{ReservedNames::PREFIX}#{name}" if Builtins.function?(name) || @called_helpers.include?(name.to_sym)
+
+          ReservedNames.escape(name, target)
         end
 
         def function_qualifier
@@ -177,6 +190,12 @@ module RLSL
             @occupied_names.add(name)
             return name
           end
+        end
+
+        def called_helpers(node)
+          IR::Traversal.each(node).filter_map do |current|
+            current.name if current.is_a?(IR::FuncCall) && current.helper?
+          end.to_set
         end
 
         def source_names(node)

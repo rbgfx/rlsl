@@ -3,16 +3,17 @@
 module RLSL
   module Prism
     class CallTypeResolver
-      def initialize(custom_functions:, call_validator:)
+      def initialize(custom_functions:, call_validator:, helpers: {})
         @custom_functions = custom_functions
+        @helpers = helpers
         @call_validator = call_validator
       end
 
       def resolve(node)
-        sig = Builtins.function_signature(node.name)
-        return resolve_builtin(node, sig) if sig
-
-        custom_function = @custom_functions[node.name.to_sym]
+        name = node.name.to_sym
+        custom_function = @custom_functions[name]
+        sig = Builtins.function_signature(name)
+        return resolve_builtin(node, sig) if sig && !(custom_function && @helpers.key?(name))
         return resolve_custom(node, custom_function) if custom_function
 
         raise SignatureError, "Unknown shader function #{node.name}"
@@ -34,6 +35,7 @@ module RLSL
 
       def resolve_custom(node, signature)
         @call_validator.validate_custom!(node.name, effective_arg_types(node), signature)
+        node.helper = @helpers.fetch(node.name.to_sym, :declared)
         node.expected_arg_types = signature[:params]&.values || []
         signature[:returns]
       end

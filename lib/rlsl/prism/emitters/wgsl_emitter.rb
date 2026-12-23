@@ -37,9 +37,14 @@ module RLSL
 
         protected
 
+        def target
+          :wgsl
+        end
+
         def emit_var_decl(node)
           type = type_name(node.type || :float)
-          return "var #{node.name}: #{type}" unless node.initializer
+          name = variable_name(node.name)
+          return "var #{name}: #{type}" unless node.initializer
 
           if node.initializer.is_a?(IR::ArrayLiteral)
             element_type_symbol = TypeShapes.element_type(node.type) || :float
@@ -48,16 +53,16 @@ module RLSL
             values = node.initializer.elements.map do |element|
               emit_typed_argument(element, element_type_symbol)
             end.join(", ")
-            return "var #{node.name}: array<#{element_type}, #{size}> = array<#{element_type}, #{size}>(#{values})"
+            return "var #{name}: array<#{element_type}, #{size}> = array<#{element_type}, #{size}>(#{values})"
           end
 
           value = emit(node.initializer)
           binding = node.mutable ? "var" : "let"
-          "#{binding} #{node.name}: #{type} = #{value}"
+          "#{binding} #{name}: #{type} = #{value}"
         end
 
         def emit_for_loop(node)
-          variable = node.variable
+          variable = variable_name(node.variable)
           counter = loop_variable_mutated?(node) ? next_temporary_name("i") : variable
           start_val = emit(node.range_start)
           end_val = emit(node.range_end)
@@ -104,7 +109,7 @@ module RLSL
         end
 
         def emit_function_definition(node)
-          name = node.name
+          name = function_name(node.name)
           mutable_params = mutated_parameters(node)
           initializers = []
           sampler_params = {}
@@ -116,13 +121,13 @@ module RLSL
               end
 
               sampler_params[param] = next_temporary_name("sampler")
-              ["#{param}: #{type_name(type)}", "#{sampler_params[param]}: sampler"]
+              ["#{variable_name(param)}: #{type_name(type)}", "#{sampler_params[param]}: sampler"]
             elsif mutable_params.include?(param)
               argument = next_temporary_name("param")
-              initializers << "#{indent}  var #{param}: #{type_name(type)} = #{argument};\n"
+              initializers << "#{indent}  var #{variable_name(param)}: #{type_name(type)} = #{argument};\n"
               ["#{argument}: #{type_name(type)}"]
             else
-              ["#{param}: #{type_name(type)}"]
+              ["#{variable_name(param)}: #{type_name(type)}"]
             end
           end.join(", ")
 
@@ -154,7 +159,7 @@ module RLSL
 
         def emit_hoisted_declarations(node)
           node.hoisted_variables.map do |name, type|
-            "#{indent}var #{name}: #{type_name(type || :float)};\n"
+            "#{indent}var #{variable_name(name)}: #{type_name(type || :float)};\n"
           end.join
         end
 
@@ -167,15 +172,15 @@ module RLSL
               emit_typed_argument(element, element_type_symbol)
             end.join(", ")
             prefix = global_keyword(node)
-            return "#{prefix} #{node.name}: array<#{element_type}, #{size}> = array<#{element_type}, #{size}>(#{values})"
+            return "#{prefix} #{variable_name(node.name)}: array<#{element_type}, #{size}> = array<#{element_type}, #{size}>(#{values})"
           end
 
           prefix = global_keyword(node)
-          "#{prefix} #{node.name}: #{type_name(node.type || :float)} = #{emit(node.initializer)}"
+          "#{prefix} #{variable_name(node.name)}: #{type_name(node.type || :float)} = #{emit(node.initializer)}"
         end
 
         def emit_field_access(node)
-          return node.field.to_s if node.receiver.type == :uniforms && node.type == :sampler2D
+          return ReservedNames.escape(node.field, target) if node.receiver.type == :uniforms && node.type == :sampler2D
 
           code = super
           return "(#{code} != 0)" if node.receiver.type == :uniforms && node.type == :bool
@@ -211,7 +216,7 @@ module RLSL
         end
 
         def emit_multiple_assignment_target(target, declaration)
-          declaration ? "var #{target.name}: #{type_name(target.type || :float)}" : target.name.to_s
+          declaration ? "var #{variable_name(target.name)}: #{type_name(target.type || :float)}" : variable_name(target.name)
         end
 
         def emit_temporary_declaration(type, name, value)
@@ -230,7 +235,7 @@ module RLSL
 
         def calls_helper?(node)
           IR::Traversal.each(node).any? do |current|
-            current.is_a?(IR::FuncCall) && !Builtins.function?(current.name)
+            current.is_a?(IR::FuncCall) && current.helper?
           end
         end
 

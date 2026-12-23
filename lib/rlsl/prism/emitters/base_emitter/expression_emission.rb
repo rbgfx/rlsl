@@ -7,20 +7,21 @@ module RLSL
         module ExpressionEmission
           def emit_var_decl(node)
             type = type_name(node.type || :float)
-            return "#{type} #{node.name}" unless node.initializer
+            name = variable_name(node.name)
+            return "#{type} #{name}" unless node.initializer
 
             if node.initializer.is_a?(IR::ArrayLiteral)
               value = emit(node.initializer)
               element_type = type_name(TypeShapes.element_type(node.type) || :float)
-              return "#{element_type} #{node.name}[#{node.initializer.elements.length}] = #{value}"
+              return "#{element_type} #{name}[#{node.initializer.elements.length}] = #{value}"
             end
 
             value = emit(node.initializer)
-            "#{type} #{node.name} = #{value}"
+            "#{type} #{name} = #{value}"
           end
 
           def emit_var_ref(node)
-            node.name.to_s
+            variable_name(node.name)
           end
 
           def emit_literal(node)
@@ -58,7 +59,8 @@ module RLSL
           end
 
           def emit_field_access(node)
-            "#{emit(node.receiver)}.#{node.field}"
+            field = node.receiver.type == :uniforms ? ReservedNames.escape(node.field, target) : node.field
+            "#{emit(node.receiver)}.#{field}"
           end
 
           def emit_swizzle(node)

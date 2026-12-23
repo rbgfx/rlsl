@@ -36,6 +36,10 @@ module RLSL
 
         protected
 
+        def target
+          :glsl
+        end
+
         def function_qualifier
           ""
         end
@@ -62,7 +66,7 @@ module RLSL
         end
 
         def emit_field_access(node)
-          return node.field.to_s if node.receiver.type == :uniforms && node.type == :sampler2D
+          return ReservedNames.escape(node.field, target) if node.receiver.type == :uniforms && node.type == :sampler2D
 
           super
         end

@@ -6,6 +6,13 @@ module RLSL
   module Prism
     module Emitters
       class TargetEmitter < BaseEmitter
+        def visit_func_call(node)
+          return super unless node.helper?
+
+          name = function_name(node.name, origin: node.helper)
+          emit_named_call(name, node.args, receiver: node.receiver, expected_types: node.expected_arg_types)
+        end
+
         protected
 
         def type_name(type)

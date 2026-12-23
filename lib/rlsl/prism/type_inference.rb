@@ -47,7 +47,7 @@ module RLSL
         IR::FunctionDefinition => :infer_function_definition
       }.freeze
 
-      def initialize(uniforms = {}, custom_functions = {}, globals: {})
+      def initialize(uniforms = {}, custom_functions = {}, globals: {}, helpers: {})
         @types = TypeEnvironment.new
         @uniforms = uniforms
         @custom_functions = custom_functions
@@ -56,7 +56,8 @@ module RLSL
         @call_validator = CallValidator.new
         @call_type_resolver = CallTypeResolver.new(
           custom_functions: @custom_functions,
-          call_validator: @call_validator
+          call_validator: @call_validator,
+          helpers: helpers
         )
         @field_type_resolver = FieldTypeResolver.new(uniforms: @uniforms)
         @collection_type_resolver = CollectionTypeResolver.new(

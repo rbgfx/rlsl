@@ -63,7 +63,7 @@ module RLSL
           end
 
           def emit_for_loop(node)
-            variable = node.variable
+            variable = variable_name(node.variable)
             counter = loop_variable_mutated?(node) ? next_temporary_name("i") : variable
             start_val = emit(node.range_start)
             end_val = emit(node.range_end)
@@ -90,7 +90,7 @@ module RLSL
 
           def emit_hoisted_declarations(node)
             node.hoisted_variables.map do |name, type|
-              "#{indent}#{type_name(type || :float)} #{name};\n"
+              "#{indent}#{type_name(type || :float)} #{variable_name(name)};\n"
             end.join
           end
 

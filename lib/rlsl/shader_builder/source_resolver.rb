@@ -63,27 +63,34 @@ module RLSL
       end
 
       def fragment_transpiler
-        @fragment_transpiler ||= build_transpiler(globals: helper_globals)
+        @fragment_transpiler ||= build_transpiler(globals: helper_globals, helpers: helper_origins)
       end
 
-      def build_transpiler(globals: {})
-        @transpiler_class.new(@definition.uniforms, @definition.custom_functions, globals: globals)
+      def build_transpiler(**context)
+        @transpiler_class.new(@definition.uniforms, @definition.custom_functions, **context)
       end
 
       def helper_globals
-        return {} unless ruby_helpers? && @definition.helpers_block
+        ruby_helpers? && @definition.helpers_block ? extract_global_types(helpers_ir) : {}
+      end
 
-        @helper_globals ||= begin
-          compilation = if @definition.helpers_mode == :ruby_source
+      def helper_origins
+        return {} unless @definition.helpers_block
+        return Prism::Transpiler.helpers_in(helpers_ir) if ruby_helpers?
+
+        called = @definition.helpers_block.call.to_s.scan(/\b([A-Za-z_]\w*)\s*\(/).flatten.map(&:to_sym)
+        (@definition.custom_functions.keys & called).to_h { |name| [name, :c] }
+      end
+
+      def helpers_ir
+        @helpers_ir ||= if @definition.helpers_mode == :ruby_source
                           helpers_transpiler.compile_helpers_source(
                             @definition.helpers_block.call,
                             @definition.custom_functions
                           )
                         else
                           helpers_transpiler.compile_helpers(@definition.helpers_block, @definition.custom_functions)
-                        end
-          extract_global_types(compilation.ir)
-        end
+                        end.ir
       end
 
       def extract_global_types(ir)

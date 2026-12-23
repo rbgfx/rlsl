@@ -31,12 +31,12 @@ module RLSL
 
       def uniform_entries
         @uniform_entries ||= @uniforms.map do |uniform_name, type|
-          [uniform_name, UniformTypes.compiled_spec(type)]
+          [ReservedNames.escape(uniform_name, :c), UniformTypes.compiled_spec(type)]
         end
       end
 
       def uniform_argument_list
-        arguments = @uniforms.map { |uniform_name, _| "VALUE rb_#{uniform_name}" }
+        arguments = @uniforms.map { |uniform_name, _| "VALUE rb_#{ReservedNames.escape(uniform_name, :c)}" }
         arguments.empty? ? "" : ", #{arguments.join(', ')}"
       end
     end

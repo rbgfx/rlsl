@@ -36,6 +36,10 @@ module RLSL
 
         protected
 
+        def target
+          :msl
+        end
+
         def global_qualifier(node)
           return "constant " if module_scope?
 
@@ -76,7 +80,7 @@ module RLSL
         end
 
         def emit_field_access(node)
-          return node.field.to_s if node.receiver.type == :uniforms && node.type == :sampler2D
+          return ReservedNames.escape(node.field, target) if node.receiver.type == :uniforms && node.type == :sampler2D
 
           code = super
           return "(#{code} != 0)" if node.receiver.type == :uniforms && node.type == :bool

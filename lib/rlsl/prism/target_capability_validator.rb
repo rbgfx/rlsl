@@ -45,7 +45,7 @@ module RLSL
       end
 
       def validate_builtin!(node)
-        return unless Builtins.function?(node.name)
+        return if node.helper? || !Builtins.function?(node.name)
 
         unless Builtins.supported_on_target?(node.name, target)
           raise TargetCapabilityError, "Builtin #{node.name} is not supported on #{target.to_s.upcase}"

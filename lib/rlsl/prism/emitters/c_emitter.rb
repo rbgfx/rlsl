@@ -72,11 +72,22 @@ module RLSL
 
         protected
 
+        def target
+          :c
+        end
+
         def format_number(value, type: nil)
           formatted = super(value, type: type)
           return formatted if type == :int || value.is_a?(Integer)
 
           "#{formatted}f"
+        end
+
+        # Headers and the prelude already declare names such as random, index,
+        # and time. The macro gives the helper its own symbol, and it leaves
+        # variables and uniform fields with the same name alone.
+        def function_alias(name)
+          "#define #{name}(...) #{ReservedNames::HELPER_PREFIX}#{name}(__VA_ARGS__)\n"
         end
 
         def emit_profile_func_call(node)

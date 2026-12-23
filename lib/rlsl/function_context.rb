@@ -13,7 +13,7 @@ module RLSL
     #   define :path_point, returns: :vec3, params: { z: :float }
     #   define :noise_a, returns: :float, params: { f: :float, h: :float, k: :float, p: :vec3 }
     def define(name, returns:, params: {})
-      @functions[name.to_sym] = {
+      @functions[validate_name!(name)] = {
         returns: validate_type!(returns),
         params: normalize_params(params)
       }
@@ -30,7 +30,7 @@ module RLSL
     def register_shorthand_functions(type, *names)
       validated_type = validate_type!(type)
       names.each do |name|
-        @functions[name.to_sym] = { returns: validated_type }
+        @functions[validate_name!(name)] = { returns: validated_type }
       end
     end
 
@@ -38,6 +38,10 @@ module RLSL
       params.each_with_object({}) do |(name, type), normalized|
         normalized[name.to_sym] = validate_type!(type)
       end
+    end
+
+    def validate_name!(name)
+      RLSL.validate_identifier!(name, context: "function name").to_sym
     end
 
     def validate_type!(type)

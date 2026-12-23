@@ -8,9 +8,9 @@ module RLSL
           VECTOR_SIZES = { vec2: 2, vec3: 3, vec4: 4 }.freeze
 
           def emit_function_definition(node)
-            name = node.name
+            name = function_name(node.name)
             params = node.params.map do |param|
-              "#{type_name(node.param_types[param] || :float)} #{param}"
+              "#{type_name(node.param_types[param] || :float)} #{variable_name(param)}"
             end.join(", ")
 
             if node.return_type.is_a?(Array)
@@ -18,11 +18,15 @@ module RLSL
               body = with_return_struct_name("#{name}_result") do
                 with_return_type(node.return_type) { emit_indented_block(node.body, needs_return: true) }
               end
-              "#{struct_def}#{function_qualifier}#{name}_result #{name}(#{params}) {\n#{body}#{indent}}\n"
+              "#{function_alias(name)}#{struct_def}#{function_qualifier}#{name}_result #{name}(#{params}) {\n#{body}#{indent}}\n"
             else
               body = with_return_type(node.return_type) { emit_indented_block(node.body, needs_return: true) }
-              "#{function_qualifier}#{type_name(node.return_type || :float)} #{name}(#{params}) {\n#{body}#{indent}}\n"
+              "#{function_alias(name)}#{function_qualifier}#{type_name(node.return_type || :float)} #{name}(#{params}) {\n#{body}#{indent}}\n"
             end
+          end
+
+          def function_alias(_name)
+            ""
           end
 
           def emit_result_struct(func_name, types)
@@ -93,9 +97,9 @@ module RLSL
           end
 
           def emit_computed_global(node)
-            return "#define #{node.name} (#{emit(node.initializer)})" if module_scope?
+            return "#define #{variable_name(node.name)} (#{emit(node.initializer)})" if module_scope?
 
-            "const #{type_name(node.type || :float)} #{node.name} = #{emit(node.initializer)}"
+            "const #{type_name(node.type || :float)} #{variable_name(node.name)} = #{emit(node.initializer)}"
           end
 
           def emit_global_decl(node)
@@ -107,10 +111,10 @@ module RLSL
               elem_type = type_name(node.element_type || :float)
               size = node.array_size || node.initializer.elements.length
               elements = emit_array_literal(node.initializer, for_static_init: true)
-              "#{prefix}#{elem_type} #{node.name}[#{size}] = #{elements}"
+              "#{prefix}#{elem_type} #{variable_name(node.name)}[#{size}] = #{elements}"
             else
               value = node.is_static ? emit_for_static_init(node.initializer, true) : emit(node.initializer)
-              "#{prefix}#{type_name(node.type || :float)} #{node.name} = #{value}"
+              "#{prefix}#{type_name(node.type || :float)} #{variable_name(node.name)} = #{value}"
             end
           end
 
@@ -140,7 +144,7 @@ module RLSL
           end
 
           def emit_multi_return_assignment(node, value_code)
-            func_name = node.value.name
+            func_name = function_name(node.value.name, origin: node.value.helper)
             temporary = next_temporary_name("result")
             lines = [emit_temporary_declaration("#{func_name}_result", temporary, value_code)]
             node.targets.each_with_index do |target, index|
@@ -168,7 +172,7 @@ module RLSL
           end
 
           def emit_multiple_assignment_target(target, declaration)
-            declaration ? "#{type_name(target.type || :float)} #{target.name}" : target.name.to_s
+            declaration ? "#{type_name(target.type || :float)} #{variable_name(target.name)}" : variable_name(target.name)
           end
 
           def emit_temporary_declaration(type, name, value)
