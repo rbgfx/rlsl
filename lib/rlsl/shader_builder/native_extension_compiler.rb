@@ -37,11 +37,16 @@ module RLSL
       end
 
       def extension_name_for(c_code)
-        code_hash = Digest::SHA256.hexdigest(c_code)[0, 16]
+        code_hash = Digest::SHA256.hexdigest([*build_identity, c_code].join("\0"))[0, 16]
         "#{@shader_name}_#{code_hash}"
       end
 
       private
+
+      # A bundle links against one libruby, so another Ruby must not reuse it.
+      def build_identity
+        [@ruby_bin, RUBY_ENGINE, RUBY_VERSION, RUBY_PLATFORM, extconf_source("")]
+      end
 
       def artifact_for(c_code, ext_name: extension_name_for(c_code))
         validated_ext_name = RLSL.validate_identifier!(ext_name, context: "extension name")

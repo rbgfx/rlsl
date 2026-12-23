@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: cached native shaders are rebuilt after switching Ruby versions instead of failing with an incompatible library error.
+
 ## 1.0.1 - 2026-09-25
 
 - Support Metal texture bindings and report invalid shader types or targets earlier.
