@@ -54,6 +54,13 @@ class UniformValuesTest < Test::Unit::TestCase
     assert_equal [255, 0, 0], render(builder, image: QUAD, x: 0.0, y: 0.0)
   end
 
+  test "the right edge of a texture too wide for exact float coordinates stays inside the image" do
+    width = 20_000_003
+    image = Image.new(width, 1, ("\0\0\0\xFF".b * (width - 1)) << "\xFF\x00\x00\xFF".b)
+
+    assert_equal [255, 0, 0], render(texture_shader("texture(u.image, vec2(u.x, u.y)).xyz"), image: image, x: 1.0, y: 0.5)
+  end
+
   test "helpers take textures, and every texture function works" do
     builder = texture_shader("vec3(pick(u.image, 0.25).x, texture2D(u.image, vec2(0.75, 0.25)).y, textureLod(u.image, vec2(0.75, 0.75), 3.0).w)") do
       functions { define :pick, returns: :vec4, params: { map: :sampler2D, x: :float } }
