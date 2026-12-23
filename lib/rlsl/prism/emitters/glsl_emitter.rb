@@ -52,6 +52,16 @@ module RLSL
           true
         end
 
+        # GLSL leaves % undefined for negative operands, while division is
+        # defined to truncate as it does on the other targets.
+        def emit_binary_op(node)
+          return super unless node.operator == "%" && node.type == :int
+
+          left = emit_with_precedence(node.left, "*", side: :right)
+          right = emit_with_precedence(node.right, "*", side: :right)
+          "(#{left} - #{left} / #{right} * #{right})"
+        end
+
         def modulo_function(_type)
           "mod"
         end

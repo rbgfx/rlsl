@@ -52,6 +52,17 @@ class SyntaxTest < Test::Unit::TestCase
     RUBY
   end
 
+  test "integer modulo truncates on every target" do
+    source = <<~RUBY
+      n = 1
+      a = (n - 8) % 3
+      vec3(a + 1.25, (n + 4) % (n + 2) * 0.25, 0.75)
+    RUBY
+
+    assert_shader_color([0.25, 0.5, 0.75], source)
+    assert_include build_shader(source).build_glsl_shader, "int a = ((n - 8) - (n - 8) / 3 * 3);"
+  end
+
   test "powers bind tighter than negation and multiplication" do
     assert_shader_color([0.75, 0.5, 0.125], <<~RUBY)
       a = -u.time ** 2 + 1.0

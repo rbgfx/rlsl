@@ -19,6 +19,7 @@
 - Added: `next` in loops, the `**` operator, and assignment to a component of a local vector (`p.x = 0.5`, `p.x += 0.5`).
 - Changed: errors in `fragment_source` and `helpers_source` include the parser's message.
 - Fixed: assigning to anything other than local variables in a multiple assignment is rejected instead of generating invalid code.
+- Fixed: integer `%` with a negative operand gives the same result on GLSL as on the other targets.
 
 ## 1.0.1 - 2026-09-25
 
