@@ -79,7 +79,7 @@ module RLSL
         result = if method_name
                    send(method_name, node)
                  else
-                   raise UnsupportedSyntaxError, "Unsupported Prism node: #{node.class}" unless transparent_node?(node)
+                   raise UnsupportedSyntaxError, unsupported_syntax_message(node) unless transparent_node?(node)
 
                    visit_default(node)
                  end
@@ -98,6 +98,12 @@ module RLSL
           children << result if result
         end
         children.length == 1 ? children.first : children
+      end
+
+      def unsupported_syntax_message(node)
+        syntax = node.class.name[/(\w+)Node\z/, 1].gsub(/(?<=[a-z])(?=[A-Z])/, " ").downcase
+        hint = "; declare a uniform to pass a value" if syntax.end_with?(" variable read")
+        "Unsupported syntax in a shader: #{syntax}#{hint}"
       end
 
       def transparent_node?(node)

@@ -2,6 +2,7 @@
 
 require_relative "type_inference/scope_stack"
 require_relative "type_inference/type_shapes"
+require_relative "type_inference/spelling"
 require_relative "type_inference/inferer_registry"
 require_relative "type_inference/call_validator"
 require_relative "type_inference/type_environment"
@@ -57,7 +58,9 @@ module RLSL
         @call_type_resolver = CallTypeResolver.new(
           custom_functions: @custom_functions,
           call_validator: @call_validator,
-          helpers: helpers
+          helpers: helpers,
+          uniforms: uniforms,
+          variables: -> { symbol_table.keys - uniforms.keys }
         )
         @field_type_resolver = FieldTypeResolver.new(uniforms: @uniforms)
         @collection_type_resolver = CollectionTypeResolver.new(

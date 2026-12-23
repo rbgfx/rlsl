@@ -53,6 +53,7 @@ module RLSL
           raise TargetCapabilityError, "Builtin #{node.name} is not supported on #{target.to_s.upcase}"
         end
 
+        validate_vector_constructor!(node) if Builtins.vector_type?(node.name)
         validate_matrix_constructor!(node) if Builtins.matrix_type?(node.name) && target != :glsl
 
         Builtins.explicit_types(node.name).each do |type|
@@ -82,6 +83,21 @@ module RLSL
         raise TargetCapabilityError,
               "#{node.name}(#{types.join(', ')}) is not supported on #{target.to_s.upcase}; " \
               "pass one scalar, #{size * size} scalars, or #{size} #{column} columns"
+      end
+
+      def validate_vector_constructor!(node)
+        types = node.args.map(&:type)
+        return unless types.all? { |type| type == :bool || Builtins.scalar_type?(type) || Builtins.vector_type?(type) }
+
+        sizes = Builtins::SwizzleRules::VECTOR_SIZES
+        size = sizes.fetch(node.name)
+        components = types.sum { |type| sizes.fetch(type, 1) }
+        return if components == size
+        return if types.one? && (components > size || !Builtins.vector_type?(types.first))
+        # GLSL drops the extra components of the last argument.
+        return if target == :glsl && components > size && components - sizes.fetch(types.last, 1) < size
+
+        raise TargetCapabilityError, "#{node.name}(#{types.join(', ')}) has #{components} components instead of #{size}"
       end
 
       def validate_c_builtin_overload!(node)

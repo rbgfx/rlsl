@@ -12,7 +12,7 @@ module RLSL
           type = @uniforms[node.field.to_sym]
           return type if type
 
-          raise SignatureError, "Unknown uniform field #{node.field.inspect}"
+          raise SignatureError, "Unknown uniform field #{node.field.inspect}#{hint(node.field, @uniforms.keys)}"
         end
 
         if Builtins.single_component_field?(node.field)
@@ -31,7 +31,15 @@ module RLSL
           return Builtins.swizzle_type(node.field)
         end
 
-        raise SignatureError, "Unknown field #{node.field.inspect} for #{node.receiver.type || :unknown}"
+        raise SignatureError, "Unknown field #{node.field.inspect} for #{node.receiver.type || :unknown}" \
+                              "#{hint(node.field, Builtins::FUNCTIONS.keys)}"
+      end
+
+      private
+
+      def hint(name, candidates)
+        closest = Spelling.closest(name, candidates)
+        " (did you mean #{closest}?)" if closest
       end
     end
   end

@@ -305,24 +305,11 @@ module RLSL
         end
 
         def emit_c_vector_constructor(node)
-          size = { vec2: 2, vec3: 3, vec4: 4 }.fetch(node.name.to_sym)
-          component_count = node.args.sum { |argument| vector_size(argument.type) || 1 }
-          component_count = size if node.args.length == 1 && !vector_type?(node.args.first.type)
-
-          unless component_count == size
-            raise TargetCapabilityError,
-                  "#{node.name} constructor produces #{component_count} components on C, expected #{size}"
-          end
-
           return "#{node.name}_splat(#{emit(node.args.first)})" if node.args.length == 1 && !vector_type?(node.args.first.type)
           return emit_named_call("#{node.name}_new", node.args) unless node.args.any? { |argument| vector_type?(argument.type) }
 
           signature = node.args.map { |argument| vector_type?(argument.type) ? argument.type : :float }.join("_")
           emit_named_call("#{node.name}_from_#{signature}", node.args)
-        end
-
-        def vector_size(type)
-          { vec2: 2, vec3: 3, vec4: 4 }[type]
         end
       end
     end

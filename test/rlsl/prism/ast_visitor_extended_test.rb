@@ -287,7 +287,7 @@ class PrismASTVisitorExtendedTest < Test::Unit::TestCase
       @visitor.parse("message = \"hello\"\nreturn 1.0")
     end
 
-    assert_include error.message, "Unsupported Prism node"
+    assert_include error.message, "Unsupported syntax in a shader: string"
   end
 
   test "parse for loop with variable" do

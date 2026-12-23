@@ -3,10 +3,12 @@
 module RLSL
   module Prism
     class CallTypeResolver
-      def initialize(custom_functions:, call_validator:, helpers: {})
+      def initialize(custom_functions:, call_validator:, helpers: {}, uniforms: {}, variables: -> { [] })
         @custom_functions = custom_functions
         @helpers = helpers
         @call_validator = call_validator
+        @uniforms = uniforms
+        @variables = variables
       end
 
       def resolve(node)
@@ -16,10 +18,21 @@ module RLSL
         return resolve_builtin(node, sig) if sig && !(custom_function && @helpers.key?(name))
         return resolve_custom(node, custom_function) if custom_function
 
-        raise SignatureError, "Unknown shader function #{node.name}"
+        raise SignatureError, "Unknown shader function #{name}#{unknown_name_hint(name, node.args)}"
       end
 
       private
+
+      # Ruby parses the name of an unknown variable as a call without arguments.
+      def unknown_name_hint(name, args)
+        return " (did you mean u.#{name}?)" if args.empty? && @uniforms.key?(name)
+
+        others = args.empty? ? @variables.call : Builtins::FUNCTIONS.keys
+        closest = Spelling.closest(name, @custom_functions.keys + others)
+        return " (did you mean #{closest}?)" if closest
+
+        " (declare a uniform to use a Ruby variable from outside the shader)" if args.empty?
+      end
 
       def resolve_builtin(node, signature)
         arg_types = effective_arg_types(node)
