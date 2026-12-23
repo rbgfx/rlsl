@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-24
 
 - Fixed: cached native shaders are rebuilt after switching Ruby versions instead of failing with an incompatible library error.
 - Fixed: native shaders accept more than 12 uniforms.
@@ -44,6 +44,7 @@
 - Added: `Math.sqrt(x)` and the other `Math` functions that RLSL has, and `min` and `max` of an array literal, as in `[a, b, c].max`.
 - Changed: errors about unknown functions, variables, components, and uniforms suggest the closest name or `u.name` for a uniform. Unsupported syntax is named as in Ruby, such as `instance variable read`.
 - Fixed: `vec2`, `vec3`, and `vec4` with too few components, or with components that WGSL and MSL do not accept, are rejected with a clear error on every target instead of generating invalid code. Only C rejected them before.
+- Changed: Prism 2 is accepted as well as Prism 1.
 
 ## 1.0.1 - 2026-09-25
 
