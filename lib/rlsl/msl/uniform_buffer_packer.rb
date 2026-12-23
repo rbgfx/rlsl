@@ -48,6 +48,8 @@ module RLSL
           [value ? 1 : 0].pack("l<")
         when :vector
           pack_vector_uniform(spec.vector_size, value)
+        when :matrix
+          value.each_slice(spec.vector_size).map { |column| pack_vector_uniform(spec.vector_size, column) }.join
         else
           raise ArgumentError, "Unsupported Metal uniform type: #{spec.c_type}"
         end

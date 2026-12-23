@@ -149,6 +149,7 @@ module RLSL
 
             render_arguments arguments = {pixels, width, height, resolution, uniforms};
             rb_thread_call_without_gvl(render_without_gvl, &arguments, RUBY_UBF_IO, NULL);
+            #{texture_guards}
 
             return Qnil;
           }
@@ -173,9 +174,51 @@ module RLSL
           "  uniforms.#{uniform_name} = RTEST(rb_#{uniform_name}) ? 1 : 0;"
         when :vector
           generate_vector_uniform_assignment(uniform_name, spec.vector_size)
+        when :matrix
+          generate_matrix_uniform_assignment(uniform_name, spec.vector_size**2)
+        when :texture
+          generate_texture_uniform_assignment(uniform_name)
         else
           raise ArgumentError, "Unsupported compiled uniform type: #{spec.c_type}"
         end
+      end
+
+      def texture_guards
+        @context.uniform_entries.filter_map do |uniform_name, spec|
+          "RB_GC_GUARD(rb_#{uniform_name}_bytes);" if spec.wrapper_kind == :texture
+        end.join("\n")
+      end
+
+      def generate_matrix_uniform_assignment(uniform_name, element_count)
+        <<~C.strip
+          #{array_length_check(uniform_name, element_count, "elements")}
+          for (int i = 0; i < #{element_count}; i++) {
+            uniforms.#{uniform_name}.m[i] = (float)NUM2DBL(rb_ary_entry(rb_#{uniform_name}, i));
+          }
+        C
+      end
+
+      # The frozen copy shares the bytes of the image, and keeps them unchanged
+      # while other Ruby threads run during the render.
+      def generate_texture_uniform_assignment(uniform_name)
+        <<~C.strip
+          #{array_length_check(uniform_name, 3, "elements")}
+          VALUE rb_#{uniform_name}_bytes = rb_ary_entry(rb_#{uniform_name}, 2);
+          Check_Type(rb_#{uniform_name}_bytes, T_STRING);
+          rb_#{uniform_name}_bytes = rb_str_new_frozen(rb_#{uniform_name}_bytes);
+          uniforms.#{uniform_name}.width = NUM2INT(rb_ary_entry(rb_#{uniform_name}, 0));
+          uniforms.#{uniform_name}.height = NUM2INT(rb_ary_entry(rb_#{uniform_name}, 1));
+          uniforms.#{uniform_name}.data = RSTRING_PTR(rb_#{uniform_name}_bytes);
+        C
+      end
+
+      def array_length_check(uniform_name, length, unit)
+        <<~C.strip
+          Check_Type(rb_#{uniform_name}, T_ARRAY);
+          if (RARRAY_LEN(rb_#{uniform_name}) != #{length}) {
+            rb_raise(rb_eArgError, "uniform #{uniform_name} must contain exactly #{length} #{unit}");
+          }
+        C
       end
 
       def generate_vector_uniform_assignment(uniform_name, vector_size)
@@ -185,10 +228,7 @@ module RLSL
         end
 
         <<~C.strip
-          Check_Type(rb_#{uniform_name}, T_ARRAY);
-          if (RARRAY_LEN(rb_#{uniform_name}) != #{vector_size}) {
-            rb_raise(rb_eArgError, "uniform #{uniform_name} must contain exactly #{vector_size} components");
-          }
+          #{array_length_check(uniform_name, vector_size, "components")}
           uniforms.#{uniform_name} = #{constructor}(
         #{components.join(",\n")}
           );

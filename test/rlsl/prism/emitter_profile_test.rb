@@ -86,9 +86,9 @@ class EmitterProfileTest < Test::Unit::TestCase
 
   test "C emitter profile exposes texture functions" do
     funcs = RLSL::Prism::Emitters::CEmitter::PROFILE.texture_functions
-    assert_equal "texture_sample", funcs[:texture2D]
-    assert_equal "texture_sample", funcs[:texture]
-    assert_equal "texture_sample_lod", funcs[:textureLod]
+    assert_equal "rlsl_texture", funcs[:texture2D]
+    assert_equal "rlsl_texture", funcs[:texture]
+    assert_equal "rlsl_texture_lod", funcs[:textureLod]
   end
 
   test "C emitter profile exposes call and binary resolvers" do

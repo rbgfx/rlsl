@@ -45,12 +45,12 @@ class RLSLTypesTest < Test::Unit::TestCase
 
   test "compiled capability is explicit" do
     assert_true RLSL::UniformTypes.fetch(:float).compiled?
-    assert_false RLSL::UniformTypes.fetch(:mat4).compiled?
+    assert_true RLSL::UniformTypes.fetch(:sampler2D).compiled?
   end
 
   test "runtime capability is explicit" do
     assert_true RLSL::UniformTypes.fetch(:vec3).runtime_supported?
-    assert_false RLSL::UniformTypes.fetch(:sampler2D).runtime_supported?
+    assert_true RLSL::UniformTypes.fetch(:mat4).runtime_supported?
   end
 
   test "target capability is explicit" do
@@ -80,18 +80,9 @@ class RLSLTypesTest < Test::Unit::TestCase
 end
 
 class TypeMappingTest < Test::Unit::TestCase
-  test "compiled_spec rejects unsupported compiled uniform types" do
-    assert_raise(ArgumentError) do
-      RLSL::UniformTypes.compiled_spec(:mat4)
-    end
-  end
-
-  test "compiled_types only includes compiled-compatible uniforms" do
-    assert_equal %i[float vec2 vec3 vec4 int bool], RLSL::UniformTypes.compiled_types
-  end
-
-  test "runtime_types only includes runtime-compatible uniforms" do
-    assert_equal %i[float vec2 vec3 vec4 int bool], RLSL::UniformTypes.runtime_types
+  test "every uniform type works on the C target and accepts runtime values" do
+    assert_equal RLSL::UNIFORM_TYPES, RLSL::UniformTypes.compiled_types
+    assert_equal RLSL::UNIFORM_TYPES, RLSL::UniformTypes.runtime_types
   end
 
   test "function_shorthand_types includes the full DSL surface" do

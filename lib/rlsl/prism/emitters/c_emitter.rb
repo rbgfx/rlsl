@@ -28,9 +28,9 @@ module RLSL
             mat4: "rlsl_new_mat4"
           },
           texture_functions: {
-            texture2D: "texture_sample",
-            texture: "texture_sample",
-            textureLod: "texture_sample_lod"
+            texture2D: "rlsl_texture",
+            texture: "rlsl_texture",
+            textureLod: "rlsl_texture_lod"
           },
           math_functions: {
             sin: "sinf",

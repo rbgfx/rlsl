@@ -203,12 +203,4 @@ class CodeGeneratorTest < Test::Unit::TestCase
     code = gen.generate
     assert code.include?("vec3 pos;")
   end
-
-  test "rejects unsupported compiled uniform types" do
-    gen = RLSL::CodeGenerator.new(:test, { transform: :mat4 }, nil, -> { "" })
-
-    assert_raise(ArgumentError) do
-      gen.generate
-    end
-  end
 end

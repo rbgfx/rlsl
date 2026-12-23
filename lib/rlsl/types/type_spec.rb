@@ -130,8 +130,12 @@ module RLSL
       glsl_type: "mat2",
       wgsl_type: "mat2x2<f32>",
       msl_type: "float2x2",
-      compiled_supported: false,
-      runtime_supported: false,
+      wrapper_kind: :matrix,
+      vector_size: 2,
+      metal_alignment: 8,
+      metal_size: 16,
+      compiled_supported: true,
+      runtime_supported: true,
       function_shorthand: true
     ),
     mat3: UniformTypeSpec.new(
@@ -139,8 +143,12 @@ module RLSL
       glsl_type: "mat3",
       wgsl_type: "mat3x3<f32>",
       msl_type: "float3x3",
-      compiled_supported: false,
-      runtime_supported: false,
+      wrapper_kind: :matrix,
+      vector_size: 3,
+      metal_alignment: 16,
+      metal_size: 48,
+      compiled_supported: true,
+      runtime_supported: true,
       function_shorthand: true
     ),
     mat4: UniformTypeSpec.new(
@@ -148,8 +156,12 @@ module RLSL
       glsl_type: "mat4",
       wgsl_type: "mat4x4<f32>",
       msl_type: "float4x4",
-      compiled_supported: false,
-      runtime_supported: false,
+      wrapper_kind: :matrix,
+      vector_size: 4,
+      metal_alignment: 16,
+      metal_size: 64,
+      compiled_supported: true,
+      runtime_supported: true,
       function_shorthand: true
     ),
     sampler2D: UniformTypeSpec.new(
@@ -157,8 +169,9 @@ module RLSL
       glsl_type: "sampler2D",
       wgsl_type: "texture_2d<f32>",
       msl_type: "texture2d<float>",
-      compiled_supported: false,
-      runtime_supported: false,
+      wrapper_kind: :texture,
+      compiled_supported: true,
+      runtime_supported: true,
       function_shorthand: true
     )
   }.transform_values(&:freeze).freeze

@@ -21,7 +21,7 @@
 - Fixed: assigning to anything other than local variables in a multiple assignment is rejected instead of generating invalid code.
 - Fixed: integer `%` with a negative operand gives the same result on GLSL as on the other targets.
 - Changed: each build analyzes a shader once, which makes `RLSL.define` with a cached shader about 2.5 times faster.
-- Added: matrices (`mat2`, `mat3`, `mat4`, `transpose`, `determinant`, `inverse`, and their operators) and vector indexing on C. Matrix uniforms remain unavailable on C.
+- Added: matrices (`mat2`, `mat3`, `mat4`, `transpose`, `determinant`, `inverse`, and their operators) and vector indexing on C.
 - Fixed: indexing a matrix gives its column vector instead of a float, and dividing or negating a matrix is valid on WGSL and MSL.
 - Fixed: matrix operations and indices with incompatible types are rejected with a clear error.
 - Added: native shaders render on every CPU core on Linux, as they already did on macOS. C helpers must not depend on mutable static state.
@@ -31,6 +31,8 @@
 - Added: `until`, `loop do`, `(a..b).each`, and `case`/`when` with values and ranges.
 - Fixed: variables that only the later branches of an `if`/`elsif` chain assign are declared.
 - Added: chained assignments, such as `r = g = b = 0.5`. Assignments in any other value are rejected instead of generating invalid code.
+- Added: `sampler2D` uniforms and the texture functions work in native shaders. Pass an object with `width`, `height`, and RGBA `bytes`, such as a `Tessel::Image`, as the uniform's value.
+- Added: matrix uniforms in native and Metal shaders, as an array of the elements by column.
 
 ## 1.0.1 - 2026-09-25
 

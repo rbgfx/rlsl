@@ -28,6 +28,10 @@ module RLSL
           normalize_bool(value, name: name, shader_name: shader_name)
         when :vector
           normalize_vector(value, spec.vector_size, name: name, shader_name: shader_name)
+        when :matrix
+          normalize_matrix(value, spec.vector_size, name: name, shader_name: shader_name)
+        when :texture
+          normalize_texture(value, name: name, shader_name: shader_name)
         else
           raise UniformValueError, unsupported_runtime_type_message(type, shader_name)
         end
@@ -60,7 +64,31 @@ module RLSL
         value.map { |component| Float(component) }
       end
 
+      def normalize_matrix(value, size, name:, shader_name: nil)
+        unless value.is_a?(Array) && value.length == size * size
+          raise UniformValueError, invalid_uniform_message(name, "mat#{size}", value, shader_name)
+        end
+
+        value.map { |element| Float(element) }
+      end
+
+      # Returns the width, height, and RGBA bytes of an image such as Tessel::Image.
+      def normalize_texture(value, name:, shader_name: nil)
+        if %i[width height bytes].all? { |attribute| value.respond_to?(attribute) }
+          width, height, bytes = value.width, value.height, value.bytes
+          return [width, height, bytes] if texture_data?(width, height, bytes)
+        end
+
+        raise UniformValueError, "Invalid value for uniform #{name.inspect}#{shader_suffix(shader_name)}: " \
+                                 "expected an image with a width, a height, and 4 bytes for each pixel, got #{value.class}"
+      end
+
       private
+
+      def texture_data?(width, height, bytes)
+        [width, height].all? { |size| size.is_a?(Integer) && size.between?(1, 2**31 - 1) } &&
+          bytes.is_a?(String) && bytes.bytesize == width * height * 4
+      end
 
       def missing_uniform_message(name, shader_name)
         "Missing uniform #{name.inspect}#{shader_suffix(shader_name)}"

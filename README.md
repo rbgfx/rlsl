@@ -191,16 +191,35 @@ Uniform names must be ASCII identifiers and may not use the RLSL-reserved names 
 
 ### Texture Resources
 
-`sampler2D` uniforms are source-generation resources for GLSL, WGSL, and MSL. Use `texture`, `texture2D`, or `textureLod` in Ruby shader code. They are not fields in the uniform buffer:
+Declare a texture with a `sampler2D` uniform, and read it with `texture`, `texture2D`, or `textureLod` in Ruby shader code. On the GPU targets, textures are not fields in the uniform buffer:
 
 - GLSL reserves binding 0 for output and binding 1 for the uniform block; textures begin at binding 2.
 - WGSL uses group 0 bindings 0 and 1 for the uniform buffer and output. Each texture/sampler pair then uses bindings 2/3, 4/5, and so on.
 - MSL uses texture 0 for output, texture 1 onward for sampled textures, and buffer 0 for uniforms. The generated shader uses an internal linear sampler.
 
-The C renderer does not bind `sampler2D` resources; attempts to use texture
-functions on C are rejected with a target-capability error. Metal runtime
-rendering accepts a `textures:` hash keyed by sampler name and binds each
-texture in declaration order:
+For CPU rendering, pass an image as the uniform's value. An image is any object
+with `width`, `height`, and RGBA `bytes`, such as a
+[Tessel](https://github.com/rbgfx/tessel) image:
+
+```ruby
+shader = RLSL.define(:textured) do
+  uniforms { sampler2D :albedo }
+
+  fragment do |frag_coord, resolution, u|
+    texture(u.albedo, frag_coord / resolution).rgb
+  end
+end
+
+width, height = 640, 360
+pixels = "\0".b * (width * height * 4) # BGRA
+shader.render(pixels, width, height, albedo: Tessel.read("albedo.png"))
+```
+
+The CPU renderer filters and clamps as the generated Metal sampler does, and it
+has no mipmaps, so `textureLod` ignores its level.
+
+Metal runtime rendering accepts a `textures:` hash keyed by sampler name and
+binds each texture in declaration order:
 
 ```ruby
 shader.render_metal(handle, width, height, uniforms, textures: { albedo: texture })
@@ -222,7 +241,7 @@ Texture-enabled source can also be emitted with `to_glsl`, `to_wgsl`, or
 - `mat2` - 2x2 matrix (2D texture coordinate transformations)
 - `sampler2D` - 2D texture sampler
 
-Scalar and vector uniforms (`bool`, `int`, `float`, and `vec2` through `vec4`) are supported by the CPU and Metal runtime packers. Matrix and sampler uniforms are source-generation only.
+Every type can be a uniform on the CPU and Metal. Pass a vector as an array of its components, and a matrix as an array of its elements by column.
 
 ## Supported Syntax
 

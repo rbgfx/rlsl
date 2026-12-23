@@ -35,6 +35,10 @@ module RLSL
         end
       end
 
+      def textures?
+        uniform_entries.any? { |_name, spec| spec.wrapper_kind == :texture }
+      end
+
       def uniform_arguments
         uniform_entries.each_with_index.map do |(uniform_name, _spec), index|
           "VALUE rb_#{uniform_name} = argv[#{index + 3}];"

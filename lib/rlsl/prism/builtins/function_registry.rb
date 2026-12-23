@@ -84,9 +84,9 @@ module RLSL
           transpose: { args: [:matrix], returns: :same },
           determinant: { args: [:matrix], returns: :float },
 
-          texture2D: { args: %i[sampler2D vec2], returns: :vec4, targets: %i[glsl wgsl msl] },
-          texture: { args: %i[sampler2D vec2], returns: :vec4, targets: %i[glsl wgsl msl] },
-          textureLod: { args: %i[sampler2D vec2 float], returns: :vec4, targets: %i[glsl wgsl msl] }
+          texture2D: { args: %i[sampler2D vec2], returns: :vec4 },
+          texture: { args: %i[sampler2D vec2], returns: :vec4 },
+          textureLod: { args: %i[sampler2D vec2 float], returns: :vec4 }
         }.freeze
 
         module_function

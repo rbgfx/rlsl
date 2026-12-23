@@ -3,6 +3,7 @@
 require_relative "code_generator/template_context"
 require_relative "code_generator/math_prelude"
 require_relative "code_generator/matrix_prelude"
+require_relative "code_generator/texture_prelude"
 require_relative "code_generator/uniform_struct_generator"
 require_relative "code_generator/shader_function_generator"
 require_relative "code_generator/ruby_wrapper_generator"
@@ -38,6 +39,7 @@ module RLSL
         #{RLSL::C_TYPES}
         #{MathPrelude.code}
         #{MatrixPrelude.code_for(custom_helpers, @context.fragment_code)}
+        #{TexturePrelude.code if @context.textures?}
         #{UniformStructGenerator.new(@context).generate}
         #{custom_helpers}
         #{ShaderFunctionGenerator.new(@context).generate}
