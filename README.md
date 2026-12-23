@@ -340,6 +340,8 @@ smoothstep(0.0, 1.0, uv)
 
 `round` takes the even neighbor of a half on every target, so `round(2.5)` is `2.0`. Built-ins may also be called as methods, as in `p.length` and `x.clamp(0.0, 1.0)`.
 
+Ruby's spelling works too: `Math.sqrt(x)` is `sqrt(x)`, and `[a, b, c].min` and `[a, b, c].max` of an array literal compare its elements.
+
 `int(x)` and `x.to_i` drop the fraction, and `float(i)` and `i.to_f` make a float. Both also accept a `bool`, as in `float(x > 0.5)`. Integers next to floats and in float arguments are converted for you.
 
 A matrix takes one scalar for its diagonal, all of its elements by column, or its column vectors. Matrices support `+`, `-`, and `*` with matrices, `*` with vectors, and `*` and `/` with scalars.

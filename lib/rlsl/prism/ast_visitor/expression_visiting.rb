@@ -66,7 +66,7 @@ module RLSL
 
         def visit_plain_call(node)
           method_name = node.name.to_s
-          receiver = normalize_expression(visit(node.receiver)) if node.receiver
+          receiver = normalize_expression(visit(node.receiver)) if node.receiver && !math_module?(node.receiver)
           args = node.arguments&.arguments&.map { |arg| normalize_expression(visit(arg)) } || []
 
           if parameter_reference_call?(method_name, receiver, args)
@@ -193,11 +193,23 @@ module RLSL
         def visit_receiver_call(method_name, receiver)
           return IR::FieldAccess.new(receiver, method_name) if receiver.type == :uniforms
           return receiver if method_name == "freeze"
+          if receiver.is_a?(IR::ArrayLiteral) && %w[min max].include?(method_name)
+            return fold_elements(method_name.to_sym, receiver.elements)
+          end
 
           function = CONVERSION_METHODS.fetch(method_name, method_name.to_sym)
           return IR::FuncCall.new(function, [receiver]) if Builtins.function?(function)
 
           IR::FieldAccess.new(receiver, method_name)
+        end
+
+        # Math.sin is sin in a shader.
+        def math_module?(node)
+          node.is_a?(::Prism::ConstantReadNode) && node.name == :Math
+        end
+
+        def fold_elements(function, elements)
+          elements.reduce { |result, element| IR::FuncCall.new(function, [result, element]) }
         end
 
         def binary_operator_call?(method_name, receiver, args)
