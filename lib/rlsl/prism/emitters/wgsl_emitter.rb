@@ -76,6 +76,10 @@ module RLSL
           "let #{bound}: i32 = #{end_val};\n#{indent}for (var #{counter}: i32 = #{start_val}; #{counter} #{comparison} #{bound}; #{counter}++) {\n#{body}#{indent}}"
         end
 
+        def emit_assignment(node)
+          swizzle_assignment?(node) ? emit_swizzle_assignment(node) : super
+        end
+
         def component_names(field)
           field.to_s.tr("stpq", "xyzw")
         end

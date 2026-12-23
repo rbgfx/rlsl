@@ -112,11 +112,36 @@ class SyntaxTest < Test::Unit::TestCase
     end
   end
 
+  test "several components of a local vector can be assigned" do
+    turn = <<~RUBY
+      def turn(p)
+        p.yx *= mat2(0.0, 1.0, -1.0, 0.0)
+        p.xy
+      end
+    RUBY
+    fragment = <<~RUBY
+      p = vec4(0.5, 0.25, 0.75, 0.0)
+      p.xy = p.yx
+      p.stp *= 2.0
+      p.zw -= vec2(0.75, 0.0) if u.time > 0.0
+      p.xyz *= 0.5
+      q = turn(vec2(0.25, 0.5))
+      p.y += q.x + 0.5
+      frag_coord.xy = q
+      p.z += frag_coord.y + 0.125
+      p.xyz
+    RUBY
+    assert_shader_color([0.25, 0.5, 0.75], fragment, helpers: turn) do
+      define :turn, returns: :vec2, params: { p: :vec2 }
+    end
+  end
+
   test "assignments that cannot be translated are rejected" do
     {
       "u.time = 1.0" => "Only components of local variables can be assigned",
       "C = vec3(1.0)\nC.x = 1.0" => "Only components of local variables can be assigned",
-      "p = vec3(0.0)\np.xy = vec2(1.0)" => "Only one component can be assigned at a time, got xy",
+      "p = vec3(0.0)\np.xx = vec2(1.0)" => "Cannot assign to xx, which repeats a component",
+      "p = vec3(0.0)\np.width = 1.0" => "Cannot assign to width, which is not a vector component",
       "a = [0.0, 1.0]\na[0] = 1.0" => "Assigning array elements is not supported",
       "p = vec3(0.0)\np.x, b = [1.0, 2.0]" => "Multiple assignment only supports local variables"
     }.each do |source, message|
@@ -130,5 +155,10 @@ class SyntaxTest < Test::Unit::TestCase
       build_shader("p = vec3(0.0)\np.x = vec2(1.0)\np").build_glsl_shader
     end
     assert_include error.message, "Cannot assign vec2 to p.x (float)"
+
+    error = assert_raise(RLSL::Prism::SignatureError) do
+      build_shader("p = vec3(0.0)\np.xy = 1.0\np").build_glsl_shader
+    end
+    assert_include error.message, "Cannot assign float to p.xy (vec2)"
   end
 end

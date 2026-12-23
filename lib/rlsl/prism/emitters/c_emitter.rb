@@ -184,6 +184,10 @@ module RLSL
           super
         end
 
+        def emit_assignment(node)
+          swizzle_assignment?(node) ? emit_swizzle_assignment(node) : super
+        end
+
         def emit_bool_literal(node)
           node.value ? "1" : "0"
         end

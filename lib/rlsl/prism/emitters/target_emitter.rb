@@ -82,6 +82,21 @@ module RLSL
           "#{emit(node.target)} = #{emit_typed_argument(node.value, node.target.type)}"
         end
 
+        # C and WGSL cannot assign to a swizzle. The value is computed first
+        # because it may read the components that change.
+        def emit_swizzle_assignment(node)
+          target = node.target
+          value = next_temporary_name("value")
+          assignments = target.field.each_char.zip(%w[x y z w]).map do |component, source|
+            "#{emit(IR::FieldAccess.new(target.receiver, component))} = #{value}.#{source}"
+          end
+          [emit_temporary_declaration(type_name(target.type), value, emit(node.value)), *assignments].join(";\n#{indent}")
+        end
+
+        def swizzle_assignment?(node)
+          node.target.is_a?(IR::FieldAccess) && Builtins.swizzle?(node.target.field)
+        end
+
         def default_type_name
           profile.default_type_name
         end

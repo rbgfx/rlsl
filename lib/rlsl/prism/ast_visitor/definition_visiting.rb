@@ -72,8 +72,11 @@ module RLSL
           unless receiver.is_a?(IR::VarRef) && receiver.type != :uniforms && known_variable?(receiver_node.name)
             raise UnsupportedSyntaxError, "Only components of local variables can be assigned"
           end
-          unless Builtins.single_component_field?(component)
-            raise UnsupportedSyntaxError, "Only one component can be assigned at a time, got #{component}"
+          unless Builtins.single_component_field?(component) || Builtins.swizzle?(component)
+            raise UnsupportedSyntaxError, "Cannot assign to #{component}, which is not a vector component"
+          end
+          if component.each_char.uniq.length < component.length
+            raise UnsupportedSyntaxError, "Cannot assign to #{component}, which repeats a component"
           end
 
           IR::FieldAccess.new(receiver, component)

@@ -16,7 +16,7 @@
 - Fixed: `mat2(0.5)` is valid on WGSL, and `inverse` and `.stpq` components are valid on WGSL and MSL. Matrix constructor arguments that only GLSL accepts are rejected on the other targets.
 - Fixed: `==` and `!=` compare whole vectors on every target.
 - Fixed: a fragment that does not return a `vec3` reports the type it returns and its location instead of a compiler error.
-- Added: `next` in loops, the `**` operator, and assignment to a component of a local vector (`p.x = 0.5`, `p.x += 0.5`).
+- Added: `next` in loops, the `**` operator, and assignment to components of a local vector (`p.x = 0.5`, `p.xz *= rotation`).
 - Changed: errors in `fragment_source` and `helpers_source` include the parser's message.
 - Fixed: assigning to anything other than local variables in a multiple assignment is rejected instead of generating invalid code.
 - Fixed: integer `%` with a negative operand gives the same result on GLSL as on the other targets.

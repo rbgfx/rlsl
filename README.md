@@ -227,7 +227,7 @@ Scalar and vector uniforms (`bool`, `int`, `float`, and `vec2` through `vec4`) a
 ## Supported Syntax
 
 - Local variables, multiple assignment, and compound assignment (`x += 1.0`)
-- Components, swizzles, and indices (`p.x`, `p.xy`, `color.rgb`, `p[i]`, `matrix[column][row]`), and assignment to one component of a local vector (`p.x = 0.5`, `p.x += 0.5`)
+- Components, swizzles, and indices (`p.x`, `p.xy`, `color.rgb`, `p[i]`, `matrix[column][row]`), and assignment to components of a local vector (`p.x = 0.5`, `p.xz *= rotation`)
 - `if`, `elsif`, `else`, `unless`, modifier conditions, and conditional expressions
 - `n.times`, `for i in 0...n`, and `while` loops, with `break` and `next`
 - `+`, `-`, `*`, `/`, `%`, and `**`. Dividing integers gives a float, and so does `**`. A negative base needs an integer exponent, as in `x ** 2`. `%` floors floats as Ruby does, but truncates integers, so `-7 % 3` is `-1`.
