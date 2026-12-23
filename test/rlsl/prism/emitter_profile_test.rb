@@ -58,9 +58,9 @@ class EmitterProfileTest < Test::Unit::TestCase
 
   test "C emitter profile exposes matrix constructors" do
     constructors = RLSL::Prism::Emitters::CEmitter::PROFILE.matrix_constructors
-    assert_equal "mat2_new", constructors[:mat2]
-    assert_equal "mat3_new", constructors[:mat3]
-    assert_equal "mat4_new", constructors[:mat4]
+    assert_equal "rlsl_new_mat2", constructors[:mat2]
+    assert_equal "rlsl_new_mat3", constructors[:mat3]
+    assert_equal "rlsl_new_mat4", constructors[:mat4]
   end
 
   test "GLSL emitter profile exposes texture functions" do

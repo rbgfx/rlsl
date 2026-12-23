@@ -176,7 +176,7 @@ class PrismTranspilerTest < Test::Unit::TestCase
 
   test "target capability errors report their source location" do
     error = assert_raise(RLSL::Prism::TargetCapabilityError) do
-      @transpiler.transpile_source("value = 1.0\nmat2(value)", :c)
+      @transpiler.transpile_source("value = 1.0\nmat3(mat4(value))", :c)
     end
 
     assert_include error.message, "at (shader source):2:1"
@@ -219,10 +219,10 @@ class PrismTranspilerTest < Test::Unit::TestCase
 
   test "emit raises for target-unsupported builtin" do
     error = assert_raise(RLSL::Prism::TargetCapabilityError) do
-      @transpiler.transpile_source("m = mat2(1.0)\nreturn determinant(m)", :c)
+      @transpiler.transpile_source("hash21(vec2(1.0))", :glsl)
     end
 
-    assert_include error.message, "Builtin mat2 is not supported on C"
+    assert_include error.message, "Builtin hash21 is not supported on GLSL"
   end
 
   test "emit supports MSL texture uniforms as resources" do

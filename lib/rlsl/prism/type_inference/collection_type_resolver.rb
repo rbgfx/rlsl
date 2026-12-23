@@ -23,6 +23,8 @@ module RLSL
 
       def resolve_array_index(node)
         array_type = node.array.type
+        validate_index!(array_type, node.index)
+        return Builtins.matrix_vector_result(array_type) if Builtins.matrix_type?(array_type)
         return TypeShapes.element_type(array_type) if TypeShapes.array?(array_type)
         return @type_environment.array_element_type(node.array.name) || :float if node.array.is_a?(IR::VarRef)
 
@@ -50,6 +52,14 @@ module RLSL
       end
 
       private
+
+      def validate_index!(type, index)
+        raise SignatureError, "Cannot index #{type}" if type == :bool || Builtins.scalar_type?(type)
+        return if [nil, :int].include?(index.type)
+        return if index.is_a?(IR::Literal) && index.value.to_i == index.value
+
+        raise SignatureError, "Index must be an integer, got #{index.type}"
+      end
 
       def assign_tuple_targets(node, types)
         validate_target_count!(node.targets, types.length)

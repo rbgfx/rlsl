@@ -95,13 +95,13 @@ module RLSL
           end
 
           def emit_array_index(node)
-            array = emit(node.array)
-            index = if node.index.is_a?(IR::Literal) && node.index.value.to_i == node.index.value
-                      node.index.value.to_i.to_s
-                    else
-                      emit(node.index)
-                    end
-            "#{array}[#{index}]"
+            "#{emit(node.array)}[#{emit_index(node.index)}]"
+          end
+
+          def emit_index(index)
+            return index.value.to_i.to_s if index.is_a?(IR::Literal) && index.value.to_i == index.value
+
+            emit(index)
           end
 
           def emit_typed_argument(node, _expected_type)

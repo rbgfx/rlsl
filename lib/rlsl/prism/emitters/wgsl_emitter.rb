@@ -91,6 +91,10 @@ module RLSL
                   "use an if statement"
           end
 
+          if Builtins.matrix_type?(node.type)
+            raise TargetCapabilityError, "WGSL conditional expressions cannot choose between matrices; use an if statement"
+          end
+
           then_expr = emit_typed_argument(node.then_expr, node.type)
           else_expr = emit_typed_argument(node.else_expr, node.type)
           "select(#{else_expr}, #{then_expr}, #{emit(node.condition)})"

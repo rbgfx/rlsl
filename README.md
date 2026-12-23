@@ -227,7 +227,7 @@ Scalar and vector uniforms (`bool`, `int`, `float`, and `vec2` through `vec4`) a
 ## Supported Syntax
 
 - Local variables, multiple assignment, and compound assignment (`x += 1.0`)
-- Components and swizzles (`p.x`, `p.xy`, `color.rgb`), and assignment to one component of a local vector (`p.x = 0.5`, `p.x += 0.5`)
+- Components, swizzles, and indices (`p.x`, `p.xy`, `color.rgb`, `p[i]`, `matrix[column][row]`), and assignment to one component of a local vector (`p.x = 0.5`, `p.x += 0.5`)
 - `if`, `elsif`, `else`, `unless`, modifier conditions, and conditional expressions
 - `n.times`, `for i in 0...n`, and `while` loops, with `break` and `next`
 - `+`, `-`, `*`, `/`, `%`, and `**`. Dividing integers gives a float, and so does `**`. A negative base needs an integer exponent, as in `x ** 2`. `%` floors floats as Ruby does, but truncates integers, so `-7 % 3` is `-1`.
@@ -240,7 +240,7 @@ RLSL supports common shader functions:
 - Math: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `pow`, `exp`, `log`, `abs`, `sign`, `floor`, `ceil`, `fract`, `mod`
 - Range: `min`, `max`, `clamp`, `mix`, `step`, `smoothstep`
 - Vector: `normalize`, `length`, `distance`, `dot`, `cross`, `reflect`, `refract`
-- Matrix (GLSL, WGSL, and MSL): `mat2`, `mat3`, `mat4`, `transpose`, `determinant`, `inverse`
+- Matrix: `mat2`, `mat3`, `mat4`, `transpose`, `determinant`, `inverse`
 
 Math and range functions accept floats or vectors, and apply to each component of a vector. As in GLSL, some arguments may be a float next to a vector:
 
@@ -252,6 +252,8 @@ mix(a, b, 0.5)
 step(0.5, uv)
 smoothstep(0.0, 1.0, uv)
 ```
+
+A matrix takes one scalar for its diagonal, all of its elements by column, or its column vectors. Matrices support `+`, `-`, and `*` with matrices, `*` with vectors, and `*` and `/` with scalars.
 
 ## Constants
 

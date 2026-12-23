@@ -34,6 +34,8 @@ module RLSL
         case node
         when IR::FuncCall
           validate_builtin!(node)
+        when IR::BinaryOp
+          validate_matrix_operation!(node) unless target == :glsl
         when IR::FunctionDefinition
           validate_type!(node.return_type, context: "function #{node.name} return")
           node.param_types.each_value do |type|
@@ -58,6 +60,16 @@ module RLSL
         end
 
         validate_c_builtin_overload!(node) if target == :c
+      end
+
+      def validate_matrix_operation!(node)
+        left, right = [node.left.type, node.right.type].map { |type| Builtins.matrix_type?(type) }
+        return unless left || right
+        return if node.operator == "*" || (node.operator == "/" && !right)
+        return if %w[+ -].include?(node.operator) && left && right
+
+        raise TargetCapabilityError,
+              "#{node.left.type} #{node.operator} #{node.right.type} is not supported on #{target.to_s.upcase}"
       end
 
       def validate_matrix_constructor!(node)

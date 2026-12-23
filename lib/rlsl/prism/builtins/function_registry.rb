@@ -17,9 +17,9 @@ module RLSL
           vec3: { args: %i[any any any], returns: :vec3, variadic: true, min_args: 1 },
           vec4: { args: %i[any any any any], returns: :vec4, variadic: true, min_args: 1 },
 
-          mat2: { args: %i[any any any any], returns: :mat2, variadic: true, min_args: 1, targets: %i[glsl wgsl msl] },
-          mat3: { args: %i[any any any any any any any any any], returns: :mat3, variadic: true, min_args: 1, targets: %i[glsl wgsl msl] },
-          mat4: { args: %i[any any any any any any any any any any any any any any any any], returns: :mat4, variadic: true, min_args: 1, targets: %i[glsl wgsl msl] },
+          mat2: { args: %i[any any any any], returns: :mat2, variadic: true, min_args: 1 },
+          mat3: { args: %i[any any any any any any any any any], returns: :mat3, variadic: true, min_args: 1 },
+          mat4: { args: %i[any any any any any any any any any any any any any any any any], returns: :mat4, variadic: true, min_args: 1 },
 
           sin: { args: [:float], returns: :floating, componentwise: [] },
           cos: { args: [:float], returns: :floating, componentwise: [] },
@@ -65,9 +65,9 @@ module RLSL
           equal: { args: %i[any any], returns: :bool, targets: [] },
           notEqual: { args: %i[any any], returns: :bool, targets: [] },
 
-          inverse: { args: [:matrix], returns: :same, targets: %i[glsl wgsl msl] },
-          transpose: { args: [:matrix], returns: :same, targets: %i[glsl wgsl msl] },
-          determinant: { args: [:matrix], returns: :float, targets: %i[glsl wgsl msl] },
+          inverse: { args: [:matrix], returns: :same },
+          transpose: { args: [:matrix], returns: :same },
+          determinant: { args: [:matrix], returns: :float },
 
           texture2D: { args: %i[sampler2D vec2], returns: :vec4, targets: %i[glsl wgsl msl] },
           texture: { args: %i[sampler2D vec2], returns: :vec4, targets: %i[glsl wgsl msl] },

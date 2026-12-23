@@ -23,9 +23,9 @@ module RLSL
             vec4: "vec4_new"
           },
           matrix_constructors: {
-            mat2: "mat2_new",
-            mat3: "mat3_new",
-            mat4: "mat4_new"
+            mat2: "rlsl_new_mat2",
+            mat3: "rlsl_new_mat3",
+            mat4: "rlsl_new_mat4"
           },
           texture_functions: {
             texture2D: "texture_sample",
@@ -99,6 +99,10 @@ module RLSL
         def emit_profile_func_call(node)
           name = node.name.to_sym
           return emit_c_vector_constructor(node) if vector_type?(name)
+          return emit_c_matrix_constructor(node) if Builtins.matrix_type?(name)
+          if %i[transpose determinant inverse].include?(name)
+            return emit_named_call("rlsl_#{name}_#{node.args.first.type}", node.args)
+          end
           name = :atan2 if name == :atan && node.args.length == 2
           return emit_componentwise_call(name, node) if Builtins.componentwise?(name) && name != :mod
           if %i[distance cross].include?(name) && vector_type?(node.args.first&.type)
@@ -145,7 +149,31 @@ module RLSL
         def emit_profile_binary_op(node)
           return unless profile.vector_ops.key?(node.operator)
 
-          emit_vector_binary_op(node)
+          emit_matrix_binary_op(node) || emit_vector_binary_op(node)
+        end
+
+        def emit_matrix_binary_op(node)
+          left, right = [node.left.type, node.right.type].map { |type| Builtins.matrix_type?(type) }
+          return unless left || right
+
+          function, operands = if left && right
+                                 [profile.vector_ops.fetch(node.operator), [node.left, node.right]]
+                               elsif vector_type?(node.type)
+                                 [left ? "transform" : "transform_left", [node.left, node.right]]
+                               else
+                                 ["scale", left ? [node.left, node.right] : [node.right, node.left]]
+                               end
+          matrix = left ? node.left.type : node.right.type
+          emit_named_call("rlsl_#{function}_#{matrix}", operands,
+                          expected_types: operands.map { |operand| Builtins.scalar_type?(operand.type) ? :float : nil })
+        end
+
+        def emit_array_index(node)
+          type = node.array.type
+          return "#{type}_component(#{emit(node.array)}, #{emit_index(node.index)})" if vector_type?(type)
+          return "rlsl_column_#{type}(#{emit(node.array)}, #{emit_index(node.index)})" if Builtins.matrix_type?(type)
+
+          super
         end
 
         def emit_unary_op(node)
@@ -212,6 +240,15 @@ module RLSL
           end
 
           emit_named_call("#{vector_type}_scalar_#{operation}", [node.left, node.right])
+        end
+
+        def emit_c_matrix_constructor(node)
+          types = node.args.map(&:type)
+          return emit(node.args.first) if types == [node.name]
+          return emit_named_call("rlsl_columns_#{node.name}", node.args) if vector_type?(types.first)
+
+          constructor = types.one? ? "rlsl_diagonal_#{node.name}" : profile.matrix_constructors.fetch(node.name)
+          emit_named_call(constructor, node.args, expected_types: Array.new(types.length, :float))
         end
 
         def emit_c_vector_constructor(node)

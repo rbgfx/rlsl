@@ -20,13 +20,13 @@ module RLSL
       def helpers_code
         return "" unless @helpers_block
 
-        @helpers_block.call
+        @helpers_code ||= @helpers_block.call.to_s
       end
 
       def fragment_code
         return "" unless @fragment_block
 
-        @fragment_block.call
+        @fragment_code ||= @fragment_block.call.to_s
       end
 
       def uniform_entries

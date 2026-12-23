@@ -45,6 +45,7 @@ module RLSL
 
           return emit_vector_equality(node) if vector_equality?(node)
           return emit_power(node) if node.operator == "**"
+          return emit(matrix_product(node)) if matrix_quotient?(node)
 
           resolved_binary_op = emit_profile_binary_op(node)
           return resolved_binary_op if resolved_binary_op
@@ -53,6 +54,22 @@ module RLSL
           left = emit_with_precedence(node.left, node.operator, side: :left)
           right = emit_with_precedence(node.right, node.operator, side: :right)
           "#{left} #{node.operator} #{right}"
+        end
+
+        def emit_unary_op(node)
+          return super unless node.operator == "-" && Builtins.matrix_type?(node.type) && target != :glsl
+
+          "(#{emit(IR::BinaryOp.new('*', node.operand, IR::Literal.new(-1.0, :float), node.type))})"
+        end
+
+        def matrix_quotient?(node)
+          node.operator == "/" && Builtins.matrix_type?(node.left.type) && target != :glsl
+        end
+
+        # Only GLSL divides a matrix by a scalar.
+        def matrix_product(node)
+          reciprocal = IR::BinaryOp.new("/", IR::Literal.new(1.0, :float), node.right, :float)
+          IR::BinaryOp.new("*", node.left, IR::Parenthesized.new(reciprocal), node.type)
         end
 
         def emit_ternary(node)

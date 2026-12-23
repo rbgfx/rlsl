@@ -321,13 +321,6 @@ class IssueRegressionsTest < Test::Unit::TestCase
     assert_include @transpiler.transpile_source(source, :msl), "atan2(1.0, 2.0)"
   end
 
-  test "C rejects unavailable matrix constructors before compilation" do
-    error = assert_raise(RLSL::Prism::TargetCapabilityError) do
-      @transpiler.transpile_source("mat2(1.0)", :c)
-    end
-    assert_include error.message, "Builtin mat2 is not supported on C"
-  end
-
   test "shader names are validated at every public build boundary" do
     assert_raise(ArgumentError) { RLSL::ShaderBuilder.new("../escape") }
     assert_raise(ArgumentError) do

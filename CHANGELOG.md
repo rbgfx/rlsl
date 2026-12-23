@@ -21,6 +21,9 @@
 - Fixed: assigning to anything other than local variables in a multiple assignment is rejected instead of generating invalid code.
 - Fixed: integer `%` with a negative operand gives the same result on GLSL as on the other targets.
 - Changed: each build analyzes a shader once, which makes `RLSL.define` with a cached shader about 2.5 times faster.
+- Added: matrices (`mat2`, `mat3`, `mat4`, `transpose`, `determinant`, `inverse`, and their operators) and vector indexing on C. Matrix uniforms remain unavailable on C.
+- Fixed: indexing a matrix gives its column vector instead of a float, and dividing or negating a matrix is valid on WGSL and MSL.
+- Fixed: matrix operations and indices with incompatible types are rejected with a clear error.
 
 ## 1.0.1 - 2026-09-25
 
