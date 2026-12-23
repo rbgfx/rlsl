@@ -32,6 +32,26 @@ module RLSL
         end.join("\n")
       end
 
+      def reflection_functions
+        VECTOR_COMPONENTS.map do |type, components|
+          reflected = components.map { |component| "i.#{component} - 2.0f * d * n.#{component}" }.join(", ")
+          refracted = components.map { |component| "eta * i.#{component} - s * n.#{component}" }.join(", ")
+          <<~C
+            static inline #{type} rlsl_reflect_#{type}(#{type} i, #{type} n) {
+              float d = #{type}_dot(n, i);
+              return (#{type}){#{reflected}};
+            }
+            static inline #{type} rlsl_refract_#{type}(#{type} i, #{type} n, float eta) {
+              float d = #{type}_dot(n, i);
+              float k = 1.0f - eta * eta * (1.0f - d * d);
+              if (k < 0.0f) return #{type}_splat(0.0f);
+              float s = eta * d + sqrtf(k);
+              return (#{type}){#{refracted}};
+            }
+          C
+        end.join
+      end
+
       def code
         <<~C
           static inline vec2 vec2_new(float x, float y) { return (vec2){x, y}; }
@@ -146,6 +166,9 @@ module RLSL
           static inline float rlsl_mod(float x, float y) { return x - y * floorf(x / y); }
           static inline float sign_f(float x) { return (x > 0.0f) - (x < 0.0f); }
           static inline float step_f(float edge, float x) { return x < edge ? 0.0f : 1.0f; }
+          static inline float rlsl_radians(float x) { return x * (PI / 180.0f); }
+          static inline float rlsl_degrees(float x) { return x * (180.0f / PI); }
+          static inline float rlsl_inversesqrt(float x) { return 1.0f / sqrtf(x); }
           static inline float mix_f(float a, float b, float t) { return a + (b - a) * t; }
           static inline vec2 mix_v2(vec2 a, vec2 b, float t) {
             return (vec2){a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t};
@@ -160,6 +183,7 @@ module RLSL
           static inline float clamp_f(float x, float lo, float hi) {
             return x < lo ? lo : (x > hi ? hi : x);
           }
+          static inline float rlsl_saturate(float x) { return clamp_f(x, 0.0f, 1.0f); }
 
           static inline float smoothstep(float edge0, float edge1, float x) {
             float t = clamp_f((x - edge0) / (edge1 - edge0), 0.0f, 1.0f);
@@ -185,21 +209,11 @@ module RLSL
             return vec2_new(fract(x * 43758.5453f), fract(y * 43758.5453f));
           }
 
-          static inline vec3 reflect(vec3 I, vec3 N) {
-            float d = vec3_dot(N, I);
-            return vec3_new(I.x - 2.0f * d * N.x, I.y - 2.0f * d * N.y, I.z - 2.0f * d * N.z);
-          }
+          #{reflection_functions}
 
-          static inline vec3 refract(vec3 I, vec3 N, float eta) {
-            float d = vec3_dot(N, I);
-            float k = 1.0f - eta * eta * (1.0f - d * d);
-            if (k < 0.0f) {
-              return vec3_new(0.0f, 0.0f, 0.0f);
-            }
-
-            float s = eta * d + sqrtf(k);
-            return vec3_new(eta * I.x - s * N.x, eta * I.y - s * N.y, eta * I.z - s * N.z);
-          }
+          /* Names used by raw C fragments. */
+          static inline vec3 reflect(vec3 I, vec3 N) { return rlsl_reflect_vec3(I, N); }
+          static inline vec3 refract(vec3 I, vec3 N, float eta) { return rlsl_refract_vec3(I, N, eta); }
         C
       end
     end

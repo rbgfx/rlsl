@@ -237,8 +237,8 @@ Scalar and vector uniforms (`bool`, `int`, `float`, and `vec2` through `vec4`) a
 
 RLSL supports common shader functions:
 
-- Math: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `pow`, `exp`, `log`, `abs`, `sign`, `floor`, `ceil`, `fract`, `mod`
-- Range: `min`, `max`, `clamp`, `mix`, `step`, `smoothstep`
+- Math: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `pow`, `exp`, `log`, `exp2`, `log2`, `inversesqrt`, `sinh`, `cosh`, `tanh`, `radians`, `degrees`, `abs`, `sign`, `floor`, `ceil`, `round`, `trunc`, `fract`, `mod`
+- Range: `min`, `max`, `clamp`, `saturate`, `mix`, `step`, `smoothstep`
 - Vector: `normalize`, `length`, `distance`, `dot`, `cross`, `reflect`, `refract`
 - Matrix: `mat2`, `mat3`, `mat4`, `transpose`, `determinant`, `inverse`
 
@@ -252,6 +252,10 @@ mix(a, b, 0.5)
 step(0.5, uv)
 smoothstep(0.0, 1.0, uv)
 ```
+
+`round` takes the even neighbor of a half on every target, so `round(2.5)` is `2.0`. Built-ins may also be called as methods, as in `p.length` and `x.clamp(0.0, 1.0)`.
+
+`int(x)` and `x.to_i` drop the fraction, and `float(i)` and `i.to_f` make a float. Both also accept a `bool`, as in `float(x > 0.5)`. Integers next to floats and in float arguments are converted for you.
 
 A matrix takes one scalar for its diagonal, all of its elements by column, or its column vectors. Matrices support `+`, `-`, and `*` with matrices, `*` with vectors, and `*` and `/` with scalars.
 

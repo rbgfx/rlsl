@@ -32,6 +32,11 @@ module RLSL
             texture: "textureSample",
             textureLod: "textureSampleLevel"
           },
+          math_functions: {
+            int: "i32",
+            float: "f32",
+            inversesqrt: "inverseSqrt"
+          },
           default_type_name: "f32"
         ).freeze
 

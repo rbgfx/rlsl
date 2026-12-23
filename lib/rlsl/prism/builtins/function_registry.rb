@@ -5,7 +5,7 @@ module RLSL
     module Builtins
       module FunctionRegistry
         ALL_TARGETS = %i[c glsl wgsl msl].freeze
-        META_TYPES = %i[any matrix same first common floating].freeze
+        META_TYPES = %i[any matrix scalar same first common floating].freeze
 
         # :componentwise functions apply to a scalar, or to each component of
         # vectors of one size. The array lists the arguments that may be scalars
@@ -21,6 +21,9 @@ module RLSL
           mat3: { args: %i[any any any any any any any any any], returns: :mat3, variadic: true, min_args: 1 },
           mat4: { args: %i[any any any any any any any any any any any any any any any any], returns: :mat4, variadic: true, min_args: 1 },
 
+          int: { args: [:scalar], returns: :int },
+          float: { args: [:scalar], returns: :float },
+
           sin: { args: [:float], returns: :floating, componentwise: [] },
           cos: { args: [:float], returns: :floating, componentwise: [] },
           tan: { args: [:float], returns: :floating, componentwise: [] },
@@ -29,20 +32,32 @@ module RLSL
           atan: { args: %i[float float], returns: :floating, variadic: true, min_args: 1, componentwise: [] },
           atan2: { args: %i[float float], returns: :floating, componentwise: [] },
 
+          sinh: { args: [:float], returns: :floating, componentwise: [] },
+          cosh: { args: [:float], returns: :floating, componentwise: [] },
+          tanh: { args: [:float], returns: :floating, componentwise: [] },
+          radians: { args: [:float], returns: :floating, componentwise: [] },
+          degrees: { args: [:float], returns: :floating, componentwise: [] },
+
           pow: { args: %i[float float], returns: :floating, componentwise: [] },
           exp: { args: [:float], returns: :floating, componentwise: [] },
           log: { args: [:float], returns: :floating, componentwise: [] },
+          exp2: { args: [:float], returns: :floating, componentwise: [] },
+          log2: { args: [:float], returns: :floating, componentwise: [] },
           sqrt: { args: [:float], returns: :floating, componentwise: [] },
+          inversesqrt: { args: [:float], returns: :floating, componentwise: [] },
 
           abs: { args: [:float], returns: :common, componentwise: [] },
           sign: { args: [:float], returns: :common, componentwise: [] },
           floor: { args: [:float], returns: :floating, componentwise: [] },
           ceil: { args: [:float], returns: :floating, componentwise: [] },
+          round: { args: [:float], returns: :floating, componentwise: [] },
+          trunc: { args: [:float], returns: :floating, componentwise: [] },
           fract: { args: [:float], returns: :floating, componentwise: [] },
           mod: { args: %i[float float], returns: :floating, componentwise: [1] },
           min: { args: %i[float float], returns: :common, componentwise: [1] },
           max: { args: %i[float float], returns: :common, componentwise: [1] },
           clamp: { args: %i[float float float], returns: :common, componentwise: [1, 2] },
+          saturate: { args: [:float], returns: :floating, componentwise: [] },
           mix: { args: %i[float float float], returns: :floating, componentwise: [2], scalar_overload: true },
           step: { args: %i[float float], returns: :floating, componentwise: [0] },
           smoothstep: { args: %i[float float float], returns: :floating, componentwise: [0, 1] },

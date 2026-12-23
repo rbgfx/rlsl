@@ -40,13 +40,24 @@ module RLSL
             acos: "acosf",
             atan: "atanf",
             atan2: "atan2f",
+            sinh: "sinhf",
+            cosh: "coshf",
+            tanh: "tanhf",
+            radians: "rlsl_radians",
+            degrees: "rlsl_degrees",
             sqrt: "sqrtf",
+            inversesqrt: "rlsl_inversesqrt",
             pow: "powf",
             exp: "expf",
             log: "logf",
+            exp2: "exp2f",
+            log2: "log2f",
             abs: "fabsf",
             floor: "floorf",
             ceil: "ceilf",
+            round: "rintf",
+            trunc: "truncf",
+            saturate: "rlsl_saturate",
             sign: "sign_f",
             step: "step_f",
             min: "fminf",
@@ -100,6 +111,7 @@ module RLSL
           name = node.name.to_sym
           return emit_c_vector_constructor(node) if vector_type?(name)
           return emit_c_matrix_constructor(node) if Builtins.matrix_type?(name)
+          return "(#{name})(#{emit(node.args.first)})" if %i[int float].include?(name)
           if %i[transpose determinant inverse].include?(name)
             return emit_named_call("rlsl_#{name}_#{node.args.first.type}", node.args)
           end
@@ -108,6 +120,9 @@ module RLSL
           if %i[distance cross].include?(name) && vector_type?(node.args.first&.type)
             return emit_named_call("#{node.args.first.type}_#{name}", node.args,
                                    expected_types: node.expected_arg_types)
+          end
+          if %i[reflect refract].include?(name)
+            return emit_named_call("rlsl_#{name}_#{node.type}", node.args, expected_types: node.expected_arg_types)
           end
           if vector_math_call?(name, node)
             return emit_named_call("#{node.args.first.type}_#{name}", node.args,

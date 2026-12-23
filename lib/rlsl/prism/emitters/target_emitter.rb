@@ -20,6 +20,8 @@ module RLSL
         end
 
         def emit_func_call(node)
+          return emit(leading_components(node)) if truncating_constructor?(node)
+
           resolved_call = emit_profile_call(node)
           return resolved_call if resolved_call
 
@@ -126,6 +128,19 @@ module RLSL
 
         def widen(node, vector_type)
           "#{profile.vector_constructors.fetch(vector_type)}(#{emit_float_operand(node)})"
+        end
+
+        # Only GLSL shortens a vector with a constructor, as in vec3(v4).
+        def truncating_constructor?(node)
+          return false unless node.args.one? && target != :glsl
+
+          size, argument_size = [node.name, node.args.first.type].map { |type| VECTOR_SIZES[type] }
+          size && argument_size && argument_size > size
+        end
+
+        def leading_components(node)
+          vector = IR::Parenthesized.new(node.args.first)
+          IR::FieldAccess.new(vector, "xyzw"[0, VECTOR_SIZES.fetch(node.name)], node.name)
         end
 
         def emit_modulo(left, right, type)

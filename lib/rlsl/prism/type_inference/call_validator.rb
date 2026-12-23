@@ -71,6 +71,7 @@ module RLSL
         return true if expected_type == actual_type
         return true if expected_type == :float && actual_type == :int
         return true if expected_type == :matrix && Builtins.matrix_type?(actual_type)
+        return true if expected_type == :scalar && (actual_type == :bool || Builtins.scalar_type?(actual_type))
 
         false
       end

@@ -31,6 +31,10 @@ module RLSL
             texture2D: "texture2D",
             texture: "texture",
             textureLod: "textureLod"
+          },
+          math_functions: {
+            atan2: "atan",
+            round: "roundEven"
           }
         ).freeze
 
@@ -85,9 +89,7 @@ module RLSL
         end
 
         def emit_func_call(node)
-          if node.name.to_sym == :atan2
-            return emit_named_call("atan", node.args, expected_types: node.expected_arg_types)
-          end
+          return "clamp(#{emit_float_operand(node.args.first)}, 0.0, 1.0)" if node.name.to_sym == :saturate
 
           super
         end

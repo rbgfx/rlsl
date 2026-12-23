@@ -25,6 +25,9 @@
 - Fixed: indexing a matrix gives its column vector instead of a float, and dividing or negating a matrix is valid on WGSL and MSL.
 - Fixed: matrix operations and indices with incompatible types are rejected with a clear error.
 - Added: native shaders render on every CPU core on Linux, as they already did on macOS. C helpers must not depend on mutable static state.
+- Added: `round`, `trunc`, `saturate`, `radians`, `degrees`, `inversesqrt`, `exp2`, `log2`, `sinh`, `cosh`, and `tanh`.
+- Added: conversions with `int(x)`, `x.to_i`, `float(i)`, and `i.to_f`, and built-ins called as methods without arguments, as in `p.length`.
+- Fixed: `reflect` and `refract` accept `vec2` and `vec4` on C, and `vec3(v4)` and `vec2(v3)` are valid on C, WGSL, and MSL.
 
 ## 1.0.1 - 2026-09-25
 

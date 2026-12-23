@@ -21,6 +21,8 @@ module RLSL
           visitors[::Prism::GlobalVariableReadNode] = :visit_global_variable_read if defined?(::Prism::GlobalVariableReadNode)
         end.freeze
 
+        CONVERSION_METHODS = { "to_i" => :int, "to_f" => :float }.freeze
+
         STATEMENT_NODES = [
           IR::VarDecl, IR::Assignment, IR::MultipleAssignment, IR::GlobalDecl,
           IR::ForLoop, IR::WhileLoop, IR::Return, IR::Break, IR::Next
@@ -167,6 +169,9 @@ module RLSL
         def visit_receiver_call(method_name, receiver)
           return IR::FieldAccess.new(receiver, method_name) if receiver.type == :uniforms
           return receiver if method_name == "freeze"
+
+          function = CONVERSION_METHODS.fetch(method_name, method_name.to_sym)
+          return IR::FuncCall.new(function, [receiver]) if Builtins.function?(function)
 
           IR::FieldAccess.new(receiver, method_name)
         end

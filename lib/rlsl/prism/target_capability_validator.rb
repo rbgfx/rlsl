@@ -91,9 +91,9 @@ module RLSL
         end
 
         return unless %i[reflect refract].include?(node.name.to_sym)
-        return if node.args.first&.type == :vec3 && node.args[1]&.type == :vec3
+        return if vector_types.length == 2 && vector_types.uniq.one?
 
-        raise TargetCapabilityError, "Builtin #{node.name} currently requires vec3 arguments on C"
+        raise TargetCapabilityError, "Builtin #{node.name} requires two vectors of the same size on C"
       end
 
       def validate_type!(type, context:)

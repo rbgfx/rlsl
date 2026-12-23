@@ -19,7 +19,10 @@ module RLSL
 
       RUNTIME_FUNCTIONS = MatrixInverse.definitions(:msl, declaration: "auto") do |name, type|
         "#{type} #{name}(#{type} m)"
-      end.freeze
+      end.merge(
+        "rlsl_radians" => "template <typename T> T rlsl_radians(T x) { return x * (M_PI_F / 180.0); }\n",
+        "rlsl_degrees" => "template <typename T> T rlsl_degrees(T x) { return x * (180.0 / M_PI_F); }\n"
+      ).freeze
 
       protected
 

@@ -31,6 +31,12 @@ module RLSL
             texture2D: "sample",
             texture: "sample",
             textureLod: "sample"
+          },
+          math_functions: {
+            inversesqrt: "rsqrt",
+            round: "rint",
+            radians: "rlsl_radians",
+            degrees: "rlsl_degrees"
           }
         ).freeze
 
