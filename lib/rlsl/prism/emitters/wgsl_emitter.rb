@@ -76,6 +76,14 @@ module RLSL
           "let #{bound}: i32 = #{end_val};\n#{indent}for (var #{counter}: i32 = #{start_val}; #{counter} #{comparison} #{bound}; #{counter}++) {\n#{body}#{indent}}"
         end
 
+        def component_names(field)
+          field.to_s.tr("stpq", "xyzw")
+        end
+
+        def emit_vector_equality(node)
+          "#{node.operator == '==' ? 'all' : 'any'}(#{emit(node.left)} #{node.operator} #{emit(node.right)})"
+        end
+
         def emit_ternary(node)
           if [node.then_expr, node.else_expr].any? { |branch| calls_helper?(branch) }
             raise TargetCapabilityError,
@@ -93,11 +101,19 @@ module RLSL
         end
 
         def emit_func_call(node)
+          return emit_diagonal_matrix(node) if Builtins.matrix_type?(node.name) && Builtins.scalar_type?(node.args.first.type) && node.args.one?
+          return emit_named_call("rlsl_inverse_#{node.type}", node.args) if node.name.to_sym == :inverse
           if node.name.to_sym == :atan && node.args.length == 2
             return emit_named_call("atan2", node.args, expected_types: node.expected_arg_types)
           end
 
           super
+        end
+
+        def emit_diagonal_matrix(node)
+          size = VECTOR_SIZES.fetch(Builtins.matrix_vector_result(node.name))
+          identity = Array.new(size * size) { |index| (index % (size + 1)).zero? ? "1.0" : "0.0" }.join(", ")
+          "(#{profile.matrix_constructors.fetch(node.name)}(#{identity}) * #{emit_promoted_operand(node.args.first, '*', :right)})"
         end
 
         def emit_function_definition(node)

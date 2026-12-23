@@ -51,11 +51,25 @@ module RLSL
           raise TargetCapabilityError, "Builtin #{node.name} is not supported on #{target.to_s.upcase}"
         end
 
+        validate_matrix_constructor!(node) if Builtins.matrix_type?(node.name) && target != :glsl
+
         Builtins.explicit_types(node.name).each do |type|
           validate_type!(type, context: "builtin #{node.name}")
         end
 
         validate_c_builtin_overload!(node) if target == :c
+      end
+
+      def validate_matrix_constructor!(node)
+        column = Builtins.matrix_vector_result(node.name)
+        size = Builtins::SwizzleRules::VECTOR_SIZES.fetch(column)
+        types = node.args.map(&:type)
+        return if types == [node.name] || types == [column] * size
+        return if types.all? { |type| Builtins.scalar_type?(type) } && [1, size * size].include?(types.length)
+
+        raise TargetCapabilityError,
+              "#{node.name}(#{types.join(', ')}) is not supported on #{target.to_s.upcase}; " \
+              "pass one scalar, #{size * size} scalars, or #{size} #{column} columns"
       end
 
       def validate_c_builtin_overload!(node)

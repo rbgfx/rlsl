@@ -26,7 +26,9 @@ module RLSL
               return x - y * floor(x / y);
           }
         WGSL
-      end.freeze
+      end.merge(
+        MatrixInverse.definitions(:wgsl, declaration: "let") { |name, type| "fn #{name}(m: #{type}) -> #{type}" }
+      ).freeze
 
       protected
 
@@ -83,10 +85,6 @@ module RLSL
 
       def profile
         PROFILE
-      end
-
-      def runtime_functions(*sources)
-        RUNTIME_FUNCTIONS.select { |name, _code| sources.any? { |source| source.include?("#{name}(") } }.values.join("\n")
       end
 
       def target_float_type

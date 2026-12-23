@@ -108,6 +108,8 @@ module RLSL
             raise SignatureError, "Vector size mismatch for #{op}: #{left_type} and #{right_type}"
           end
 
+          validate_vector_comparison!(op, left_type, right_type) if BINARY_OPERATORS[op.to_s] == :comparison
+
           if matrix_type?(left_type) && vector_type?(right_type) && matrix_vector_result(left_type) != right_type
             raise SignatureError, "Matrix/vector size mismatch for #{op}: #{left_type} and #{right_type}"
           end
@@ -116,6 +118,13 @@ module RLSL
           return if left_type == matrix_vector_result(right_type)
 
           raise SignatureError, "Vector/matrix size mismatch for #{op}: #{left_type} and #{right_type}"
+        end
+
+        def validate_vector_comparison!(op, left_type, right_type)
+          return unless vector_type?(left_type) || vector_type?(right_type)
+          return if %w[== !=].include?(op.to_s) && left_type == right_type
+
+          raise SignatureError, "Cannot compare #{left_type} and #{right_type} with #{op}"
         end
       end
     end

@@ -13,6 +13,8 @@
 - Added: math and range built-ins (`sin`, `fract`, `max`, `clamp`, `mix`, and so on) accept vectors on every target, including the scalar mixes GLSL allows, such as `max(color, 0.0)`.
 - Fixed: `abs`, `sign`, `min`, `max`, and `clamp` keep integers on C and MSL, so `abs(i) % 3` and `values[clamp(i, 0, 1)]` compile.
 - Fixed: `%` accepts vectors, and built-ins may be called as methods with arguments, as in `x.clamp(0.0, 1.0)`.
+- Fixed: `mat2(0.5)` is valid on WGSL, and `inverse` and `.stpq` components are valid on WGSL and MSL. Matrix constructor arguments that only GLSL accepts are rejected on the other targets.
+- Fixed: `==` and `!=` compare whole vectors on every target.
 
 ## 1.0.1 - 2026-09-25
 

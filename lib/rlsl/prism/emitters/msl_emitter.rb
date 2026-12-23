@@ -46,6 +46,14 @@ module RLSL
           node.is_const ? "const " : ""
         end
 
+        def component_names(field)
+          field.to_s.tr("stpq", "xyzw")
+        end
+
+        def emit_vector_equality(node)
+          "#{node.operator == '==' ? 'all' : 'any'}(#{emit(node.left)} #{node.operator} #{emit(node.right)})"
+        end
+
         def emit_texture_call(name, node)
           return unless profile.texture_functions.key?(name) && node.args.length >= 2
 
@@ -61,6 +69,7 @@ module RLSL
 
         def emit_func_call(node)
           return "int(sign(#{emit_float_operand(node.args.first)}))" if node.name.to_sym == :sign && node.type == :int
+          return emit_named_call("rlsl_inverse_#{node.type}", node.args) if node.name.to_sym == :inverse
           if node.name.to_sym == :atan && node.args.length == 2
             return emit_named_call("atan2", node.args, expected_types: node.expected_arg_types)
           end

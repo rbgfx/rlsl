@@ -124,6 +124,11 @@ module RLSL
           emit_named_call(function, node.args, expected_types: node.expected_arg_types)
         end
 
+        def emit_vector_equality(node)
+          call = emit_named_call("rlsl_equal_#{node.left.type}", [node.left, node.right])
+          node.operator == "==" ? call : "!#{call}"
+        end
+
         def modulo_function(type)
           vector_type?(type) ? "rlsl_mod_#{type}" : super
         end

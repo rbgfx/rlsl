@@ -231,6 +231,7 @@ RLSL supports common shader functions:
 - Math: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `pow`, `exp`, `log`, `abs`, `sign`, `floor`, `ceil`, `fract`, `mod`
 - Range: `min`, `max`, `clamp`, `mix`, `step`, `smoothstep`
 - Vector: `normalize`, `length`, `distance`, `dot`, `cross`, `reflect`, `refract`
+- Matrix (GLSL, WGSL, and MSL): `mat2`, `mat3`, `mat4`, `transpose`, `determinant`, `inverse`
 
 Math and range functions accept floats or vectors, and apply to each component of a vector. As in GLSL, some arguments may be a float next to a vector:
 

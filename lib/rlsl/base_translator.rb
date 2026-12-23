@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "base_translator/code_rewriter"
+require_relative "base_translator/matrix_inverse"
 
 module RLSL
   class BaseTranslator
@@ -137,6 +138,13 @@ module RLSL
 
     def texture_uniforms
       @uniforms.select { |_name, type| type.to_sym == :sampler2D }.transform_keys { |name| uniform_field_name(name) }
+    end
+
+    # Returns the runtime functions that the sources call.
+    def runtime_functions(*sources)
+      self.class::RUNTIME_FUNCTIONS.filter_map do |name, code|
+        code if sources.any? { |source| source.include?("#{name}(") }
+      end.join("\n")
     end
 
     def indent_source(source, spaces)

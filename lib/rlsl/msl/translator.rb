@@ -17,6 +17,10 @@ module RLSL
         )
       )
 
+      RUNTIME_FUNCTIONS = MatrixInverse.definitions(:msl, declaration: "auto") do |name, type|
+        "#{type} #{name}(#{type} m)"
+      end.freeze
+
       protected
 
       def generate_shader(helpers, fragment)
@@ -36,6 +40,7 @@ module RLSL
               #{generate_uniform_struct}
           };
 
+          #{runtime_functions(helpers, fragment)}
           // Helper functions
           #{helpers}
 

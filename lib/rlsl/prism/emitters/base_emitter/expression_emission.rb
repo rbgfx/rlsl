@@ -59,12 +59,16 @@ module RLSL
           end
 
           def emit_field_access(node)
-            field = node.receiver.type == :uniforms ? ReservedNames.escape(node.field, target) : node.field
+            field = node.receiver.type == :uniforms ? ReservedNames.escape(node.field, target) : component_names(node.field)
             "#{emit(node.receiver)}.#{field}"
           end
 
           def emit_swizzle(node)
-            "#{emit(node.receiver)}.#{node.components}"
+            "#{emit(node.receiver)}.#{component_names(node.components)}"
+          end
+
+          def component_names(field)
+            field
           end
 
           def emit_ternary(node)

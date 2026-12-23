@@ -5,7 +5,7 @@ module RLSL
     module Builtins
       module FunctionRegistry
         ALL_TARGETS = %i[c glsl wgsl msl].freeze
-        META_TYPES = %i[any same first common floating].freeze
+        META_TYPES = %i[any matrix same first common floating].freeze
 
         # :componentwise functions apply to a scalar, or to each component of
         # vectors of one size. The array lists the arguments that may be scalars
@@ -65,9 +65,9 @@ module RLSL
           equal: { args: %i[any any], returns: :bool, targets: [] },
           notEqual: { args: %i[any any], returns: :bool, targets: [] },
 
-          inverse: { args: [:any], returns: :same, targets: %i[glsl wgsl msl] },
-          transpose: { args: [:any], returns: :same, targets: %i[glsl wgsl msl] },
-          determinant: { args: [:any], returns: :float, targets: %i[glsl wgsl msl] },
+          inverse: { args: [:matrix], returns: :same, targets: %i[glsl wgsl msl] },
+          transpose: { args: [:matrix], returns: :same, targets: %i[glsl wgsl msl] },
+          determinant: { args: [:matrix], returns: :float, targets: %i[glsl wgsl msl] },
 
           texture2D: { args: %i[sampler2D vec2], returns: :vec4, targets: %i[glsl wgsl msl] },
           texture: { args: %i[sampler2D vec2], returns: :vec4, targets: %i[glsl wgsl msl] },

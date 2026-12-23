@@ -43,6 +43,8 @@ module RLSL
         def emit_binary_op(node)
           return emit_modulo(node.left, node.right, node.type) if node.operator == "%" && node.type != :int
 
+          return emit_vector_equality(node) if vector_equality?(node)
+
           resolved_binary_op = emit_profile_binary_op(node)
           return resolved_binary_op if resolved_binary_op
           return emit_promoted_binary_op(node) if needs_float_promotion?(node)
@@ -99,6 +101,14 @@ module RLSL
 
         def modulo_function(_type)
           "rlsl_mod"
+        end
+
+        def vector_equality?(node)
+          %w[== !=].include?(node.operator) && Builtins.vector_type?(node.left.type)
+        end
+
+        def emit_vector_equality(node)
+          "(#{emit(node.left)} #{node.operator} #{emit(node.right)})"
         end
 
         def needs_float_promotion?(node)

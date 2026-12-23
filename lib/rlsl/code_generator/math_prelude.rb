@@ -21,6 +21,13 @@ module RLSL
         end.join("\n")
       end
 
+      def equality_functions
+        VECTOR_COMPONENTS.map do |type, components|
+          comparison = components.map { |component| "a.#{component} == b.#{component}" }.join(" && ")
+          "static inline int rlsl_equal_#{type}(#{type} a, #{type} b) { return #{comparison}; }"
+        end.join("\n")
+      end
+
       def code
         <<~C
           static inline vec2 vec2_new(float x, float y) { return (vec2){x, y}; }
@@ -161,6 +168,7 @@ module RLSL
           static inline int rlsl_clamp_int(int x, int lo, int hi) { return x < lo ? lo : (x > hi ? hi : x); }
 
           #{componentwise_functions}
+          #{equality_functions}
 
           static inline float hash21(vec2 p) {
             float dot = p.x * 12.9898f + p.y * 78.233f;

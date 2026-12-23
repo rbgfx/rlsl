@@ -11,6 +11,7 @@ module RLSL
           "w" => 3, "a" => 3, "q" => 3
         }.freeze
 
+        VECTOR_SIZES = { vec2: 2, vec3: 3, vec4: 4 }.freeze
         SINGLE_COMPONENT_FIELDS = %w[x y z w r g b a s t p q].freeze
         SWIZZLE_PATTERNS = /\A(?:[xyzw]{2,4}|[rgba]{2,4}|[stpq]{2,4})\z/
 
@@ -34,7 +35,7 @@ module RLSL
         end
 
         def valid_for_type?(components, receiver_type)
-          vector_size = { vec2: 2, vec3: 3, vec4: 4 }[receiver_type]
+          vector_size = VECTOR_SIZES[receiver_type]
           return false unless vector_size
 
           components.to_s.each_char.all? do |component|
