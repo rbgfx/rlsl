@@ -24,6 +24,7 @@
 - Added: matrices (`mat2`, `mat3`, `mat4`, `transpose`, `determinant`, `inverse`, and their operators) and vector indexing on C. Matrix uniforms remain unavailable on C.
 - Fixed: indexing a matrix gives its column vector instead of a float, and dividing or negating a matrix is valid on WGSL and MSL.
 - Fixed: matrix operations and indices with incompatible types are rejected with a clear error.
+- Added: native shaders render on every CPU core on Linux, as they already did on macOS. C helpers must not depend on mutable static state.
 
 ## 1.0.1 - 2026-09-25
 

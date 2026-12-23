@@ -130,7 +130,7 @@ msl_code = RLSL.to_msl(:my_shader) do
 end
 ```
 
-`RLSL.to_glsl`, `RLSL.to_wgsl`, and `RLSL.to_msl` return source strings. `RLSL.define` compiles the C target for CPU rendering, while `RLSL.define_metal` returns an `RLSL::MSL::Shader` for optional Metal execution.
+`RLSL.to_glsl`, `RLSL.to_wgsl`, and `RLSL.to_msl` return source strings. `RLSL.define` compiles the C target for CPU rendering, which uses every core on macOS and Linux, while `RLSL.define_metal` returns an `RLSL::MSL::Shader` for optional Metal execution.
 
 ### Using Helper Functions
 

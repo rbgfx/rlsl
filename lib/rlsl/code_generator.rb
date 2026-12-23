@@ -28,6 +28,11 @@ module RLSL
         #include <stdint.h>
         #ifdef __APPLE__
         #include <dispatch/dispatch.h>
+        #elif defined(__linux__)
+        #include <pthread.h>
+        #include <signal.h>
+        #include <time.h>
+        #include <unistd.h>
         #endif
 
         #{RLSL::C_TYPES}

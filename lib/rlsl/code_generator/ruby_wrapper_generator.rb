@@ -37,6 +37,61 @@ module RLSL
             Uniforms uniforms;
           } render_arguments;
 
+          #ifdef __linux__
+          #define RLSL_MAX_THREADS 64
+          #define RLSL_SERIAL_NANOSECONDS 2000000
+
+          typedef struct {
+            render_arguments *arguments;
+            size_t next_row;
+          } render_queue;
+
+          static void *render_queued_rows(void *opaque) {
+            render_queue *queue = (render_queue *)opaque;
+            render_arguments *arguments = queue->arguments;
+            size_t y;
+            while ((y = __atomic_fetch_add(&queue->next_row, 1, __ATOMIC_RELAXED)) < (size_t)arguments->height) {
+              render_scanline(arguments->pixels, arguments->width, arguments->height, (int)y,
+                              arguments->resolution, arguments->uniforms);
+            }
+            return NULL;
+          }
+
+          /* Starting threads costs more than rendering a small or simple image,
+             so they only join once a render has proved to be slow. */
+          static void render_rows(render_arguments *arguments) {
+            struct timespec start, now;
+            clock_gettime(CLOCK_MONOTONIC, &start);
+            int y = 0;
+            while (y < arguments->height) {
+              render_scanline(arguments->pixels, arguments->width, arguments->height, y++,
+                              arguments->resolution, arguments->uniforms);
+              clock_gettime(CLOCK_MONOTONIC, &now);
+              if ((now.tv_sec - start.tv_sec) * 1000000000LL + (now.tv_nsec - start.tv_nsec) > RLSL_SERIAL_NANOSECONDS) break;
+            }
+
+            render_queue queue = {arguments, (size_t)y};
+            long limit = sysconf(_SC_NPROCESSORS_ONLN);
+            if (limit > RLSL_MAX_THREADS) limit = RLSL_MAX_THREADS;
+            if (limit > arguments->height - y) limit = arguments->height - y;
+
+            /* Ruby handles signals on its own threads. */
+            sigset_t all_signals, previous_signals;
+            sigfillset(&all_signals);
+            pthread_sigmask(SIG_SETMASK, &all_signals, &previous_signals);
+            pthread_t workers[RLSL_MAX_THREADS];
+            int worker_count = 0;
+            while (worker_count < limit - 1 &&
+                   pthread_create(&workers[worker_count], NULL, render_queued_rows, &queue) == 0) {
+              worker_count++;
+            }
+            pthread_sigmask(SIG_SETMASK, &previous_signals, NULL);
+
+            render_queued_rows(&queue);
+            for (int i = 0; i < worker_count; i++) pthread_join(workers[i], NULL);
+          }
+          #endif
+
           static void *render_without_gvl(void *opaque) {
             render_arguments *arguments = (render_arguments *)opaque;
 
@@ -45,6 +100,8 @@ module RLSL
               render_scanline(arguments->pixels, arguments->width, arguments->height, (int)y,
                               arguments->resolution, arguments->uniforms);
             });
+            #elif defined(__linux__)
+            render_rows(arguments);
             #else
             for (int y = 0; y < arguments->height; y++) {
               render_scanline(arguments->pixels, arguments->width, arguments->height, y,

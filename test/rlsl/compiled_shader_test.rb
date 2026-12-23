@@ -109,6 +109,29 @@ class CompiledShaderTest < Test::Unit::TestCase
     assert_equal [0, 255, 0, 255], buffer.bytes
   end
 
+  test "every row of a slow render is written once in order" do
+    builder = RLSL::ShaderBuilder.new(:slow_rows)
+    builder.fragment_source(<<~RUBY)
+      |coord, size, u|
+      sum = 0.0
+      300.times { |i| sum += sin(coord.x + i) }
+      vec3(coord.y / 255.0, coord.x / 255.0, sum * 0.0)
+    RUBY
+    width = 200
+    height = 256
+    buffer = "\xAA".b * (width * height * 4 + 4)
+
+    builder.compile_and_load.render(buffer, width, height)
+
+    rows = buffer.byteslice(0, width * height * 4).bytes.each_slice(width * 4).to_a
+    rows.each_with_index do |row, index|
+      pixels = row.each_slice(4).to_a
+      assert_equal [[height - 1 - index, 255]], pixels.map { |_blue, _green, red, alpha| [red, alpha] }.uniq
+      assert_equal (0...width).to_a, pixels.map { |pixel| pixel[1] }
+    end
+    assert_equal "\xAA".b * 4, buffer.byteslice(-4, 4)
+  end
+
   test "render raises when a required uniform is missing" do
     RLSL::CompiledShaders.define_singleton_method(:missing_uniform_render) do |*args|
     end
