@@ -41,6 +41,12 @@ module RLSL
           @value = value
           @type = value&.type
         end
+
+        # The variable that changes, also when only a component is assigned.
+        def variable
+          root = target.is_a?(FieldAccess) ? target.receiver : target
+          root if root.is_a?(VarRef)
+        end
       end
 
       class ForLoop < Node
@@ -79,6 +85,10 @@ module RLSL
           super()
           @type = nil
         end
+      end
+
+      class Next < Node
+        visits :visit_next
       end
     end
   end

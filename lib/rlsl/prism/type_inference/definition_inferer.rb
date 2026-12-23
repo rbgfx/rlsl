@@ -23,7 +23,7 @@ module RLSL
         existing_type = node.target.is_a?(IR::VarRef) ? @lookup.call(node.target.name) : node.target.type
         if existing_type && node.value.type && !compatible_assignment?(existing_type, node.value.type)
           raise SignatureError,
-                "Cannot assign #{node.value.type} to #{node.target.name} (#{existing_type})"
+                "Cannot assign #{node.value.type} to #{target_name(node.target)} (#{existing_type})"
         end
 
         node.target.type ||= node.value.type
@@ -47,6 +47,10 @@ module RLSL
       end
 
       private
+
+      def target_name(target)
+        target.is_a?(IR::FieldAccess) ? "#{target.receiver.name}.#{target.field}" : target.name
+      end
 
       def compatible_assignment?(target_type, value_type)
         target_type == value_type || (target_type == :float && value_type == :int)

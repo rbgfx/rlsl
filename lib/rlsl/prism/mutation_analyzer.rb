@@ -11,7 +11,7 @@ module RLSL
         assigned_names = IR::Traversal.each(node).filter_map do |current|
           case current
           when IR::Assignment
-            current.target.name if current.target.is_a?(IR::VarRef)
+            current.variable&.name
           when IR::MultipleAssignment
             current.targets.select { |target| target.is_a?(IR::VarRef) }.map(&:name)
           end

@@ -15,6 +15,7 @@ module RLSL
           visitors[::Prism::ForNode] = :visit_for if defined?(::Prism::ForNode)
           visitors[::Prism::WhileNode] = :visit_while if defined?(::Prism::WhileNode)
           visitors[::Prism::BreakNode] = :visit_break if defined?(::Prism::BreakNode)
+          visitors[::Prism::NextNode] = :visit_next if defined?(::Prism::NextNode)
         end.freeze
 
         private
@@ -92,6 +93,12 @@ module RLSL
           IR::Break.new
         end
 
+        def visit_next(node)
+          raise UnsupportedSyntaxError, "next cannot pass a value to a loop" if node.arguments
+
+          IR::Next.new
+        end
+
         def times_loop?(node)
           node.name.to_s == "times" && node.receiver
         end
@@ -120,7 +127,7 @@ module RLSL
           when ::Prism::LocalVariableWriteNode, ::Prism::LocalVariableOperatorWriteNode
             Set[node.name.to_sym]
           when ::Prism::MultiWriteNode
-            Set.new(node.lefts.map { |target| target.name.to_sym })
+            Set.new(node.lefts.grep(::Prism::LocalVariableTargetNode).map { |target| target.name.to_sym })
           when ::Prism::IfNode
             definitely_assigned_names(node.statements) & definitely_assigned_names(node.subsequent)
           when ::Prism::UnlessNode

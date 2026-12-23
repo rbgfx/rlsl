@@ -259,7 +259,7 @@ module RLSL
           IR::Traversal.each(node.body).each_with_object(Set.new) do |current, names|
             case current
             when IR::Assignment
-              names.add(current.target.name) if current.target.is_a?(IR::VarRef) && parameters.include?(current.target.name)
+              names.add(current.variable.name) if current.variable && parameters.include?(current.variable.name)
             when IR::MultipleAssignment
               current.targets.each { |target| names.add(target.name) if parameters.include?(target.name) }
             end

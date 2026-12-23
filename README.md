@@ -224,6 +224,15 @@ Texture-enabled source can also be emitted with `to_glsl`, `to_wgsl`, or
 
 Scalar and vector uniforms (`bool`, `int`, `float`, and `vec2` through `vec4`) are supported by the CPU and Metal runtime packers. Matrix and sampler uniforms are source-generation only.
 
+## Supported Syntax
+
+- Local variables, multiple assignment, and compound assignment (`x += 1.0`)
+- Components and swizzles (`p.x`, `p.xy`, `color.rgb`), and assignment to one component of a local vector (`p.x = 0.5`, `p.x += 0.5`)
+- `if`, `elsif`, `else`, `unless`, modifier conditions, and conditional expressions
+- `n.times`, `for i in 0...n`, and `while` loops, with `break` and `next`
+- `+`, `-`, `*`, `/`, `%`, and `**`. Dividing integers gives a float, and so does `**`. A negative base needs an integer exponent, as in `x ** 2`.
+- Comparison (`==`, `<`, and so on) and logical operators (`&&`, `||`, `!`)
+
 ## Built-in Functions
 
 RLSL supports common shader functions:

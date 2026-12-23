@@ -88,6 +88,10 @@ module RLSL
             "break"
           end
 
+          def emit_next(_node)
+            "continue"
+          end
+
           def emit_hoisted_declarations(node)
             node.hoisted_variables.map do |name, type|
               "#{indent}#{type_name(type || :float)} #{variable_name(name)};\n"

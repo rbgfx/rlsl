@@ -44,6 +44,7 @@ module RLSL
           return emit_modulo(node.left, node.right, node.type) if node.operator == "%" && node.type != :int
 
           return emit_vector_equality(node) if vector_equality?(node)
+          return emit_power(node) if node.operator == "**"
 
           resolved_binary_op = emit_profile_binary_op(node)
           return resolved_binary_op if resolved_binary_op
@@ -101,6 +102,33 @@ module RLSL
 
         def modulo_function(_type)
           "rlsl_mod"
+        end
+
+        # GPU targets leave pow undefined for a negative base, even with an
+        # integer exponent, so integer exponents restore the sign separately.
+        def emit_power(node)
+          base = emit_typed_argument(node.left, node.type)
+          power = emit_typed_argument(node.right, node.type)
+          return "pow(#{base}, #{power})" unless node.right.type == :int
+
+          exponent = integer_literal(node.right)
+          if exponent&.between?(1, 4)
+            return "(#{Array.new(exponent, emit_promoted_operand(node.left, '*', :right)).join(' * ')})"
+          end
+
+          magnitude = "pow(abs(#{base}), #{power})"
+          return magnitude if exponent&.even?
+
+          sign = "sign(#{base})"
+          return "(#{magnitude} * #{sign})" if exponent
+
+          one = emit_typed_argument(IR::Literal.new(1.0, :float), node.type)
+          "(#{magnitude} * mix(#{one}, #{sign}, #{type_name(:float)}((#{emit(node.right)}) & 1)))"
+        end
+
+        def integer_literal(node)
+          node = node.expression while node.is_a?(IR::Parenthesized)
+          node.value if node.is_a?(IR::Literal) && node.type == :int
         end
 
         def vector_equality?(node)

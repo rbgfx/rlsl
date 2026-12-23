@@ -51,6 +51,7 @@ module RLSL
           for_loop: :emit_for_loop,
           while_loop: :emit_while_loop,
           break: :emit_break,
+          next: :emit_next,
           constant: :emit_constant,
           parenthesized: :emit_parenthesized,
           function_definition: :emit_function_definition,

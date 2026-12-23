@@ -129,6 +129,11 @@ module RLSL
           node.operator == "==" ? call : "!#{call}"
         end
 
+        def emit_power(node)
+          function = vector_type?(node.type) ? "rlsl_pow_#{node.type}" : "powf"
+          emit_named_call(function, [node.left, node.right], expected_types: [node.type, node.type])
+        end
+
         def modulo_function(type)
           vector_type?(type) ? "rlsl_mod_#{type}" : super
         end

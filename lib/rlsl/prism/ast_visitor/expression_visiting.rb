@@ -23,7 +23,7 @@ module RLSL
 
         STATEMENT_NODES = [
           IR::VarDecl, IR::Assignment, IR::MultipleAssignment, IR::GlobalDecl,
-          IR::ForLoop, IR::WhileLoop, IR::Return, IR::Break
+          IR::ForLoop, IR::WhileLoop, IR::Return, IR::Break, IR::Next
         ].freeze
 
         private
@@ -56,6 +56,7 @@ module RLSL
 
         def visit_call(node)
           return visit_call_with_block(node) if node.block
+          return visit_attribute_write(node) if node.attribute_write?
 
           visit_plain_call(node)
         end

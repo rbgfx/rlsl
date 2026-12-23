@@ -80,7 +80,7 @@ module RLSL
             when IR::UnaryOp
               !Builtins.vector_type?(node.type) && static_initializer?(node.operand)
             when IR::BinaryOp
-              node.operator != "%" && [node.left, node.right].all? do |operand|
+              !%w[% **].include?(node.operator) && [node.left, node.right].all? do |operand|
                 !Builtins.vector_type?(operand.type) && static_initializer?(operand)
               end
             when IR::FuncCall

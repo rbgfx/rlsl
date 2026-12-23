@@ -10,6 +10,7 @@ module RLSL
           "*" => :arithmetic,
           "/" => :arithmetic,
           "%" => :arithmetic,
+          "**" => :power,
 
           "==" => :comparison,
           "!=" => :comparison,
@@ -44,6 +45,8 @@ module RLSL
           case op_kind
           when :comparison, :logical
             :bool
+          when :power
+            power_result_type(left_type, right_type)
           when :arithmetic
             if matrix_type?(left_type) && vector_type?(right_type)
               matrix_vector_result(left_type)
@@ -93,6 +96,13 @@ module RLSL
           return :int if left_type == :int && right_type == :int
 
           :float
+        end
+
+        def power_result_type(base_type, exponent_type)
+          return base_type if vector_type?(base_type) && (scalar_type?(exponent_type) || exponent_type == base_type)
+          return :float if scalar_type?(base_type) && scalar_type?(exponent_type)
+
+          raise SignatureError, "Cannot raise #{base_type || :unknown} to the power of #{exponent_type || :unknown}"
         end
 
         def matrix_vector_result(matrix_type)

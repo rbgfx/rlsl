@@ -52,7 +52,7 @@ module RLSL
         parsed = ::Prism.parse(body_source)
         return if parsed.success?
 
-        error = RLSL::ParseError.new("Unable to parse source unit body")
+        error = RLSL::ParseError.new("Unable to parse source unit body: #{parsed.errors.map(&:message).join(', ')}")
         location = parsed.errors.first&.location
         if location
           error.with_source_location(

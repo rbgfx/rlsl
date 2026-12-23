@@ -16,7 +16,7 @@ module RLSL
   module Prism
     class ASTVisitor
       MAX_AST_DEPTH = 512
-      BINARY_OPERATORS = %w[+ - * / % == != < > <= >= && ||].freeze
+      BINARY_OPERATORS = %w[+ - * / % ** == != < > <= >= && ||].freeze
       UNARY_OPERATORS = %w[- !].freeze
       TRANSPARENT_NODES = VisitorRegistry::TRANSPARENT_NODES
       NODE_VISITORS = VisitorRegistry.build(
