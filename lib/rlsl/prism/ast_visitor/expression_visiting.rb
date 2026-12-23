@@ -21,6 +21,11 @@ module RLSL
           visitors[::Prism::GlobalVariableReadNode] = :visit_global_variable_read if defined?(::Prism::GlobalVariableReadNode)
         end.freeze
 
+        STATEMENT_NODES = [
+          IR::VarDecl, IR::Assignment, IR::MultipleAssignment, IR::GlobalDecl,
+          IR::ForLoop, IR::WhileLoop, IR::Return, IR::Break
+        ].freeze
+
         private
 
         def visit_integer(node)
@@ -44,9 +49,9 @@ module RLSL
         end
 
         def visit_parentheses(node)
-          inner = normalize_expression(visit(node.body))
+          inner = visit(node.body)
           inner = inner.statements.first if single_statement_block?(inner)
-          IR::Parenthesized.new(inner)
+          IR::Parenthesized.new(normalize_expression(inner))
         end
 
         def visit_call(node)
@@ -137,10 +142,12 @@ module RLSL
 
         def extract_if_branch_expr(branch)
           return nil unless branch
-          return branch unless branch.is_a?(IR::Block)
-          return nil if branch.statements.empty? || branch.statements.length != 1
+          return nil if branch.is_a?(IR::Block) && !single_statement_block?(branch)
 
-          branch.statements.first
+          expression = branch.is_a?(IR::Block) ? branch.statements.first : branch
+          return nil if STATEMENT_NODES.any? { |klass| expression.is_a?(klass) }
+
+          normalize_expression(expression)
         end
 
         def single_statement_block?(node)

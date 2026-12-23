@@ -239,13 +239,14 @@ class IssueRegressionsTest < Test::Unit::TestCase
     assert_not_include shader, "};"
   end
 
-  test "WGSL rejects eager conditional expression lowering" do
-    source = "value = if true\n  1.0\nelse\n  2.0\nend\nvec3(value)"
+  test "WGSL rejects conditional expressions that would call helpers eagerly" do
+    @transpiler = RLSL::Prism::Transpiler.new({}, { shade: { returns: :float, params: {} } })
+    source = "value = if true\n  shade()\nelse\n  2.0\nend\nvec3(value)"
 
     error = assert_raise(RLSL::Prism::TargetCapabilityError) do
       @transpiler.transpile_source(source, :wgsl)
     end
-    assert_include error.message, "eager branch evaluation"
+    assert_include error.message, "evaluate both branches"
     assert_include error.message, "at (shader source):1:9"
   end
 

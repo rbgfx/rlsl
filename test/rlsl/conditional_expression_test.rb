@@ -1,0 +1,40 @@
+# frozen_string_literal: true
+
+require_relative "../test_helper"
+require_relative "../support/shader_targets"
+
+class ConditionalExpressionTest < Test::Unit::TestCase
+  include ShaderTargets
+
+  test "conditional expressions choose the same branch on every target" do
+    assert_shader_color([1.0, 0.25, 0.5], <<~RUBY)
+      a = u.time > 0.2 ? 1 : 0.5
+      b = if u.time > 0.7 then 1.0 elsif u.time > 0.2 then 0.25 else 0.0 end
+      c = u.time > 0.7 ? vec2(1.0, 0.0) : vec2(0.0, 0.5)
+      vec3(a, b, c.y)
+    RUBY
+  end
+
+  test "WGSL lowers a conditional expression to select" do
+    wgsl = build_shader("x = u.time > 0.5 ? 1.0 : 0.25\nvec3(x)").build_wgsl_shader
+
+    assert_include wgsl, "select(0.25, 1.0, u.time > 0.5)"
+  end
+
+  test "parenthesized conditional expressions can be operands" do
+    assert_shader_color([0.5, 0.25, 0.75], <<~RUBY)
+      a = (u.time > 0.2 ? 1.0 : 0.0) * 0.5
+      b = 1.0 - (u.time > 0.7 ? 1.0 : (u.time > 0.2 ? 0.75 : 0.0))
+      c = -(u.time > 0.2 ? 0.25 : 1.0) + 1.0
+      vec3(a, b, c)
+    RUBY
+  end
+
+  test "an assignment inside a conditional expression is rejected" do
+    error = assert_raise(RLSL::Prism::UnsupportedSyntaxError) do
+      build_shader("z = if u.time > 0.5 then y = 1.0 else 0.0 end\nvec3(z)").build_glsl_shader
+    end
+
+    assert_include error.message, "branches must be single expressions"
+  end
+end

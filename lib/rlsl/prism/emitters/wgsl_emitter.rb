@@ -71,9 +71,16 @@ module RLSL
           "let #{bound}: i32 = #{end_val};\n#{indent}for (var #{counter}: i32 = #{start_val}; #{counter} #{comparison} #{bound}; #{counter}++) {\n#{body}#{indent}}"
         end
 
-        def emit_ternary(_node)
-          raise TargetCapabilityError,
-                "WGSL conditional expressions cannot be emitted without eager branch evaluation"
+        def emit_ternary(node)
+          if [node.then_expr, node.else_expr].any? { |branch| calls_helper?(branch) }
+            raise TargetCapabilityError,
+                  "WGSL conditional expressions evaluate both branches, so they cannot call helper functions; " \
+                  "use an if statement"
+          end
+
+          then_expr = emit_typed_argument(node.then_expr, node.type)
+          else_expr = emit_typed_argument(node.else_expr, node.type)
+          "select(#{else_expr}, #{then_expr}, #{emit(node.condition)})"
         end
 
         def emit_binary_op(node)
@@ -220,6 +227,12 @@ module RLSL
         end
 
         private
+
+        def calls_helper?(node)
+          IR::Traversal.each(node).any? do |current|
+            current.is_a?(IR::FuncCall) && !Builtins.function?(current.name)
+          end
+        end
 
         def global_keyword(node)
           return "var<private>" if !node.is_const && module_scope?

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Fixed: cached native shaders are rebuilt after switching Ruby versions instead of failing with an incompatible library error.
+- Fixed: parenthesized conditional expressions such as `(a > b ? 1.0 : 0.0) * c` and `elsif` chains used as values no longer generate invalid code.
+- Added: conditional expressions work on WGSL, except when a branch calls a helper function.
 - Fixed: helpers may call functions and read constants defined below them on C, GLSL, and MSL.
 - Fixed: constants declared in helpers or fragments are valid on GLSL and MSL, may be computed (`normalize(...)`, `COLOR * 0.5`), and `vec3(0.5)` constants fill every component on C and MSL.
 
