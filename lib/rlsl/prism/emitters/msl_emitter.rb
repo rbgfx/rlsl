@@ -36,6 +36,12 @@ module RLSL
 
         protected
 
+        def global_qualifier(node)
+          return "constant " if module_scope?
+
+          node.is_const ? "const " : ""
+        end
+
         def emit_texture_call(name, node)
           return unless profile.texture_functions.key?(name) && node.args.length >= 2
 

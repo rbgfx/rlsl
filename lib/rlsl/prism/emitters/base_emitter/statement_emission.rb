@@ -62,11 +62,15 @@ module RLSL
           private
 
           def statement_terminator(node)
-            multiline_node?(node) ? "\n" : ";\n"
+            multiline_node?(node) || macro_node?(node) ? "\n" : ";\n"
           end
 
           def multiline_node?(node)
             MULTILINE_NODES.any? { |klass| node.is_a?(klass) }
+          end
+
+          def macro_node?(node)
+            node.is_a?(IR::GlobalDecl) && module_scope? && computed_global?(node)
           end
 
           def terminal_passthrough_node?(node)

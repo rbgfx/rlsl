@@ -73,11 +73,15 @@ module RLSL
           @return_type_stack = []
           @temporary_index = 0
           @emit_depth = 0
+          @module_scope = false
           @occupied_names = Set.new
         end
 
         def emit(node, needs_return: false)
-          @occupied_names = source_names(node) if @emit_depth.zero?
+          if @emit_depth.zero?
+            @occupied_names = source_names(node)
+            @module_scope = !needs_return
+          end
           @emit_depth += 1
           with_return_context(needs_return) do
             return node.accept(self) if node.respond_to?(:accept)
@@ -158,6 +162,10 @@ module RLSL
 
         def return_context?
           @return_context_stack.last
+        end
+
+        def module_scope?
+          @module_scope
         end
 
         def next_temporary_name(prefix)

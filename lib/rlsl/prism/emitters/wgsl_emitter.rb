@@ -159,11 +159,11 @@ module RLSL
             values = node.initializer.elements.map do |element|
               emit_typed_argument(element, element_type_symbol)
             end.join(", ")
-            prefix = node.is_const ? "const" : "var<private>"
+            prefix = global_keyword(node)
             return "#{prefix} #{node.name}: array<#{element_type}, #{size}> = array<#{element_type}, #{size}>(#{values})"
           end
 
-          prefix = node.is_const ? "const" : "var<private>"
+          prefix = global_keyword(node)
           "#{prefix} #{node.name}: #{type_name(node.type || :float)} = #{emit(node.initializer)}"
         end
 
@@ -174,6 +174,10 @@ module RLSL
           return "(#{code} != 0)" if node.receiver.type == :uniforms && node.type == :bool
 
           code
+        end
+
+        def macro_node?(_node)
+          false
         end
 
         def emit_texture_call(name, node)
@@ -216,6 +220,13 @@ module RLSL
         end
 
         private
+
+        def global_keyword(node)
+          return "var<private>" if !node.is_const && module_scope?
+          return "var" unless node.is_const
+
+          module_scope? || static_initializer?(node.initializer) ? "const" : "let"
+        end
 
         def mutated_parameters(node)
           parameters = node.params.to_set

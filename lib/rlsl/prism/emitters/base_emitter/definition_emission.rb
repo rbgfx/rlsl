@@ -5,6 +5,8 @@ module RLSL
     module Emitters
       class BaseEmitter
         module DefinitionEmission
+          VECTOR_SIZES = { vec2: 2, vec3: 3, vec4: 4 }.freeze
+
           def emit_function_definition(node)
             name = node.name
             params = node.params.map do |param|
@@ -49,9 +51,10 @@ module RLSL
 
             case node
             when IR::FuncCall
-              if %i[vec2 vec3 vec4].include?(node.name)
-                args = node.args.map { |arg| emit_for_static_init(arg, true) }.join(", ")
-                "{#{args}}"
+              if vector_literal?(node)
+                size = VECTOR_SIZES.fetch(node.name)
+                args = node.args.length == 1 ? node.args * size : node.args
+                "{#{args.map { |arg| emit_for_static_init(arg, true) }.join(", ")}}"
               else
                 emit(node)
               end
@@ -62,10 +65,43 @@ module RLSL
             end
           end
 
+          # C and MSL only accept constant expressions here. Vector operations and
+          # calls are not constant expressions, so they need another declaration.
+          def static_initializer?(node)
+            case node
+            when IR::Literal, IR::BoolLiteral, IR::Constant
+              true
+            when IR::Parenthesized
+              static_initializer?(node.expression)
+            when IR::UnaryOp
+              !Builtins.vector_type?(node.type) && static_initializer?(node.operand)
+            when IR::BinaryOp
+              node.operator != "%" && [node.left, node.right].all? do |operand|
+                !Builtins.vector_type?(operand.type) && static_initializer?(operand)
+              end
+            when IR::FuncCall
+              vector_literal?(node) && node.args.all? { |arg| static_initializer?(arg) }
+            when IR::ArrayLiteral
+              node.elements.all? { |element| static_initializer?(element) }
+            else
+              false
+            end
+          end
+
+          def global_qualifier(node)
+            "#{'static ' if node.is_static}#{'const ' if node.is_const}"
+          end
+
+          def emit_computed_global(node)
+            return "#define #{node.name} (#{emit(node.initializer)})" if module_scope?
+
+            "const #{type_name(node.type || :float)} #{node.name} = #{emit(node.initializer)}"
+          end
+
           def emit_global_decl(node)
-            prefix = ""
-            prefix += "static " if node.is_static
-            prefix += "const " if node.is_const
+            return emit_computed_global(node) if computed_global?(node)
+
+            prefix = global_qualifier(node)
 
             if node.initializer.is_a?(IR::ArrayLiteral)
               elem_type = type_name(node.element_type || :float)
@@ -91,6 +127,17 @@ module RLSL
           end
 
           private
+
+          def computed_global?(node)
+            node.is_const && !node.initializer.is_a?(IR::ArrayLiteral) && !static_initializer?(node.initializer)
+          end
+
+          def vector_literal?(node)
+            size = VECTOR_SIZES[node.name]
+            return false unless size && [1, size].include?(node.args.length)
+
+            node.args.none? { |arg| Builtins.vector_type?(arg.type) }
+          end
 
           def emit_multi_return_assignment(node, value_code)
             func_name = node.value.name

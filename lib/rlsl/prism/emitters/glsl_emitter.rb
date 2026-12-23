@@ -40,6 +40,14 @@ module RLSL
           ""
         end
 
+        def global_qualifier(node)
+          node.is_const ? "const " : ""
+        end
+
+        def static_initializer?(_node)
+          true
+        end
+
         def emit_binary_op(node)
           if node.operator == "%" && (node.left.type != :int || node.right.type != :int)
             return "mod(#{emit_float_operand(node.left)}, #{emit_float_operand(node.right)})"

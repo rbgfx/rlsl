@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fixed: cached native shaders are rebuilt after switching Ruby versions instead of failing with an incompatible library error.
+- Fixed: constants declared in helpers or fragments are valid on GLSL and MSL, may be computed (`normalize(...)`, `COLOR * 0.5`), and `vec3(0.5)` constants fill every component on C and MSL.
 
 ## 1.0.1 - 2026-09-25
 
