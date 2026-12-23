@@ -198,8 +198,10 @@ module RLSL
           type = node.array.type
           return "#{type}_component(#{emit(node.array)}, #{emit_index(node.index)})" if vector_type?(type)
           return "rlsl_column_#{type}(#{emit(node.array)}, #{emit_index(node.index)})" if Builtins.matrix_type?(type)
+          return super if node.index.is_a?(IR::Literal) || !TypeShapes.array?(type) || type.element_count.nil?
 
-          super
+          # An index outside the array would read or write memory of the Ruby process.
+          "#{emit(node.array)}[rlsl_clamp_int(#{emit_index(node.index)}, 0, #{type.element_count - 1})]"
         end
 
         def emit_unary_op(node)
@@ -211,7 +213,12 @@ module RLSL
         end
 
         def emit_assignment(node)
-          swizzle_assignment?(node) ? emit_swizzle_assignment(node) : super
+          return emit_swizzle_assignment(node) if swizzle_assignment?(node)
+          return super unless node.target.is_a?(IR::ArrayIndex) && vector_type?(node.target.array.type)
+
+          vector = node.target.array
+          reference = "rlsl_reference_#{vector.type}(&#{emit(vector)}, #{emit_index(node.target.index)})"
+          "*#{reference} = #{emit_typed_argument(node.value, :float)}"
         end
 
         def emit_bool_literal(node)

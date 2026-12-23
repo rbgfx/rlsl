@@ -114,6 +114,12 @@ module RLSL
         def helper?
           !helper.nil?
         end
+
+        # The number of elements when this is a call such as values.length.
+        def array_length
+          type = args.first&.type
+          type.element_count if name == :length && args.one? && TypeShapes.array?(type)
+        end
       end
 
       class FieldAccess < Node

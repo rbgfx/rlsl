@@ -42,9 +42,10 @@ module RLSL
           @type = value&.type
         end
 
-        # The variable that changes, also when only a component is assigned.
+        # The variable that changes, also when only a component or an element is assigned.
         def variable
-          root = target.is_a?(FieldAccess) ? target.receiver : target
+          root = target
+          root = root.is_a?(FieldAccess) ? root.receiver : root.array while root.is_a?(FieldAccess) || root.is_a?(ArrayIndex)
           root if root.is_a?(VarRef)
         end
       end

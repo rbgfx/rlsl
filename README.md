@@ -249,12 +249,47 @@ Every type can be a uniform on the CPU and Metal. Pass a vector as an array of i
 
 - Local variables, multiple and chained assignment, and compound assignment (`x += 1.0`)
 - Components, swizzles, and indices (`p.x`, `p.xy`, `color.rgb`, `p[i]`, `matrix[column][row]`), and assignment to components of a local vector (`p.x = 0.5`, `p.xz *= rotation`)
+- Arrays of a fixed size (see [Arrays](#arrays))
 - `if`, `elsif`, `else`, `unless`, modifier conditions, and conditional expressions. On WGSL, a conditional expression that calls a helper must be the whole value of an assignment or a return.
 - `case` with values and ranges, as in `when 1, 2` and `when 0.0...0.5`
-- `n.times`, `(0...n).each`, `for i in 0...n`, `while`, `until`, and `loop do`, with `break` and `next`
+- `n.times`, `(0...n).each`, `array.each`, `array.each_with_index`, `for i in 0...n`, `while`, `until`, and `loop do`, with `break` and `next`
 - `+`, `-`, `*`, `/`, `%`, and `**`. Dividing integers gives a float, and so does `**`. A negative base needs an integer exponent, as in `x ** 2`. `%` floors floats as Ruby does, but truncates integers, so `-7 % 3` is `-1`.
 - `&`, `|`, `^`, `~`, `<<`, and `>>` on integers, as in `n ^= n << 13`
 - Comparison (`==`, `<`, and so on) and logical operators (`&&`, `||`, `!`)
+
+### Arrays
+
+An array literal or `Array.new(size, value)` creates an array of one type. Its
+elements can be read and assigned, also through a computed index. This median
+filter sorts the neighbors of each pixel:
+
+```ruby
+median = RLSL.define(:median) do
+  uniforms { sampler2D :photo }
+
+  fragment do |frag_coord, resolution, u|
+    values = Array.new(9, vec3(0.0))
+    values.length.times do |i|
+      offset = vec2(i % 3 - 1, floor(i / 3) - 1.0)
+      values[i] = texture(u.photo, (frag_coord + 0.5 + offset) / resolution).rgb
+    end
+    5.times do |i|
+      (i + 1...9).each do |j|
+        lower = min(values[i], values[j])
+        values[j] = max(values[i], values[j])
+        values[i] = lower
+      end
+    end
+    values[4]
+  end
+end
+```
+
+`array.each { |x| ... }` and `array.each_with_index { |x, i| ... }` visit the
+elements. The size is fixed: create an array once, outside of a conditional, and
+do not assign it to another variable. An index must be inside the array. Native
+shaders use the nearest element otherwise, and the GPU targets do not define the
+result.
 
 ### Integers and Bits
 

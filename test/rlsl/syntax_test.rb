@@ -56,7 +56,7 @@ class SyntaxTest < Test::Unit::TestCase
 
   test "a loop over anything but a range with two bounds is rejected" do
     {
-      "[1.0].each { |x| x }" => "Blocks are only supported for Integer#times, Range#each, and loop",
+      "[1.0].map { |x| x }" => "Blocks are only supported for Integer#times, each, Array#each_with_index, and loop",
       "(0..).each { |x| x }" => "A loop over a range needs both bounds",
       "for x in [1.0]\n  x\nend" => "for only supports ranges, such as 0...4"
     }.each do |source, message|
@@ -243,14 +243,13 @@ class SyntaxTest < Test::Unit::TestCase
 
   test "assignments that cannot be translated are rejected" do
     {
-      "u.time = 1.0" => "Only components of local variables can be assigned",
-      "C = vec3(1.0)\nC.x = 1.0" => "Only components of local variables can be assigned",
+      "u.time = 1.0" => "Only components and elements of local variables can be assigned",
+      "C = vec3(1.0)\nC.x = 1.0" => "Only components and elements of local variables can be assigned",
       "p = vec3(0.0)\np.xx = vec2(1.0)" => "Cannot assign to xx, which repeats a component",
       "vec3(x = 1.0)" => "An assignment or a loop cannot be used as a value",
       "x = 0.0\ny = x += 1.0" => "An assignment or a loop cannot be used as a value",
       "x = 0.0\nwhile (x += 1.0) < 3.0\nend" => "An assignment or a loop cannot be used as a value",
       "p = vec3(0.0)\np.width = 1.0" => "Cannot assign to width, which is not a vector component",
-      "a = [0.0, 1.0]\na[0] = 1.0" => "Assigning array elements is not supported",
       "p = vec3(0.0)\np.x, b = [1.0, 2.0]" => "Multiple assignment only supports local variables"
     }.each do |source, message|
       error = assert_raise(RLSL::Prism::UnsupportedSyntaxError) do

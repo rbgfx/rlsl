@@ -12,6 +12,7 @@ module RLSL
 
       def infer_var_decl(node)
         @infer.call(node.initializer) if node.initializer
+        reject_array!(node.name, node.initializer) unless node.initializer.is_a?(IR::ArrayLiteral)
         node.type ||= node.initializer&.type
         @register.call(node.name, node.type) if node.type
         node
@@ -19,7 +20,9 @@ module RLSL
 
       def infer_assignment(node)
         @infer.call(node.target)
+        reject_matrix_element!(node.target)
         @infer.call(node.value)
+        reject_array!(target_name(node.target), node.value)
         existing_type = node.target.is_a?(IR::VarRef) ? @lookup.call(node.target.name) : node.target.type
         if existing_type && node.value.type && !compatible_assignment?(existing_type, node.value.type)
           raise SignatureError,
@@ -48,8 +51,29 @@ module RLSL
 
       private
 
+      def reject_matrix_element!(target)
+        while target.is_a?(IR::ArrayIndex) || target.is_a?(IR::FieldAccess)
+          target = target.is_a?(IR::ArrayIndex) ? target.array : target.receiver
+          next unless Builtins.matrix_type?(target.type)
+
+          raise SignatureError, "Cannot assign to an element of #{target_name(target)} (#{target.type}); build a new matrix"
+        end
+      end
+
+      # Arrays have a fixed size on every target, and most cannot copy them.
+      def reject_array!(name, value)
+        return unless TypeShapes.array?(value&.type)
+
+        raise SignatureError,
+              "Cannot assign an array to #{name}; create it once, outside of a conditional, and assign its elements"
+      end
+
       def target_name(target)
-        target.is_a?(IR::FieldAccess) ? "#{target.receiver.name}.#{target.field}" : target.name
+        case target
+        when IR::FieldAccess then "#{target_name(target.receiver)}.#{target.field}"
+        when IR::ArrayIndex then "#{target_name(target.array)}[]"
+        else target.name
+        end
       end
 
       def compatible_assignment?(target_type, value_type)

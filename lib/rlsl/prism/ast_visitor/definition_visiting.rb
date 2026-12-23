@@ -9,6 +9,7 @@ module RLSL
           visitors[::Prism::LocalVariableOperatorWriteNode] = :visit_local_variable_operator_write if defined?(::Prism::LocalVariableOperatorWriteNode)
           visitors[::Prism::LocalVariableReadNode] = :visit_local_variable_read if defined?(::Prism::LocalVariableReadNode)
           visitors[::Prism::CallOperatorWriteNode] = :visit_call_operator_write if defined?(::Prism::CallOperatorWriteNode)
+          visitors[::Prism::IndexOperatorWriteNode] = :visit_index_operator_write if defined?(::Prism::IndexOperatorWriteNode)
           visitors[::Prism::DefNode] = :visit_def if defined?(::Prism::DefNode)
           visitors[::Prism::GlobalVariableWriteNode] = :visit_global_variable_write if defined?(::Prism::GlobalVariableWriteNode)
           visitors[::Prism::ConstantWriteNode] = :visit_constant_write if defined?(::Prism::ConstantWriteNode)
@@ -62,25 +63,46 @@ module RLSL
         end
 
         def visit_attribute_write(node)
-          raise UnsupportedSyntaxError, "Assigning array elements is not supported" if node.name == :[]=
-
-          target = component_target(node.receiver, node.name.to_s.delete_suffix("="))
-          IR::Assignment.new(target, normalize_expression(visit(node.arguments.arguments.first)))
+          *indices, value = node.arguments.arguments
+          target = if node.name == :[]=
+                     element_target(node.receiver, indices)
+                   else
+                     component_target(node.receiver, node.name.to_s.delete_suffix("="))
+                   end
+          IR::Assignment.new(target, normalize_expression(visit(value)))
         end
 
         def visit_call_operator_write(node)
-          component = node.read_name.to_s
-          target = component_target(node.receiver, component)
+          update_target(node) { component_target(node.receiver, node.read_name.to_s) }
+        end
+
+        def visit_index_operator_write(node)
+          update_target(node) { element_target(node.receiver, node.arguments&.arguments || []) }
+        end
+
+        def update_target(node)
           value = IR::Parenthesized.new(normalize_expression(visit(node.value)))
-          current = component_target(node.receiver, component)
-          IR::Assignment.new(target, IR::BinaryOp.new(node.binary_operator.to_s, current, value))
+          IR::Assignment.new(yield, IR::BinaryOp.new(node.binary_operator.to_s, yield, value))
+        end
+
+        def element_target(receiver_node, indices)
+          raise UnsupportedSyntaxError, "An element is assigned with one index" unless indices.one?
+
+          IR::ArrayIndex.new(target_receiver(receiver_node), normalize_expression(visit(indices.first)))
+        end
+
+        # The local variable, or the element of one, that holds the assigned part.
+        def target_receiver(node)
+          return element_target(node.receiver, node.arguments&.arguments || []) if node.is_a?(::Prism::CallNode) && node.name == :[]
+
+          receiver = visit(node)
+          return receiver if receiver.is_a?(IR::VarRef) && receiver.type != :uniforms && known_variable?(node.name)
+
+          raise UnsupportedSyntaxError, "Only components and elements of local variables can be assigned"
         end
 
         def component_target(receiver_node, component)
-          receiver = visit(receiver_node)
-          unless receiver.is_a?(IR::VarRef) && receiver.type != :uniforms && known_variable?(receiver_node.name)
-            raise UnsupportedSyntaxError, "Only components of local variables can be assigned"
-          end
+          receiver = target_receiver(receiver_node)
           unless Builtins.single_component_field?(component) || Builtins.swizzle?(component)
             raise UnsupportedSyntaxError, "Cannot assign to #{component}, which is not a vector component"
           end

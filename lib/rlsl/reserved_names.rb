@@ -25,7 +25,7 @@ module RLSL
         uniform union unsigned using uvec2 uvec3 uvec4 varying void volatile while writeonly
       ],
       wgsl: %w[
-        NULL Self abstract active alias alignas alignof array as asm asm_fragment async attribute auto await become
+        _ NULL Self abstract active alias alignas alignof array as asm asm_fragment async attribute auto await become
         bool break case cast catch class co_await co_return co_yield coherent column_major common compile
         compile_fragment concept const const_assert const_cast consteval constexpr constinit continue continuing crate
         debugger decltype default delete demote demote_to_helper diagnostic discard do dynamic_cast else enable enum

@@ -29,6 +29,7 @@ module RLSL
         end
 
         def emit_func_call(node)
+          return node.array_length.to_s if node.array_length
           return emit(leading_components(node)) if truncating_constructor?(node)
 
           resolved_call = emit_profile_call(node)

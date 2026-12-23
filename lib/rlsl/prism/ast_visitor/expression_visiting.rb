@@ -59,6 +59,7 @@ module RLSL
         def visit_call(node)
           return visit_call_with_block(node) if node.block
           return visit_attribute_write(node) if node.attribute_write?
+          return visit_array_new(node) if node.name == :new && node.receiver.is_a?(::Prism::ConstantReadNode) && node.receiver.name == :Array
 
           visit_plain_call(node)
         end
@@ -103,8 +104,19 @@ module RLSL
         end
 
         def visit_array(node)
+          raise UnsupportedSyntaxError, "An array needs at least one element" if node.elements.empty?
+
           elements = node.elements.map { |elem| normalize_expression(visit(elem)) }
           IR::ArrayLiteral.new(elements)
+        end
+
+        def visit_array_new(node)
+          size, value = node.arguments&.arguments
+          unless value && size.is_a?(::Prism::IntegerNode) && size.value.positive?
+            raise UnsupportedSyntaxError, "Array.new needs a positive literal size and a value, as in Array.new(4, 0.0)"
+          end
+
+          IR::ArrayLiteral.new(Array.new(size.value) { normalize_expression(visit(value)) })
         end
 
         def visit_constant_read(node)

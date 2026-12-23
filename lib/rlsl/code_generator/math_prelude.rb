@@ -79,6 +79,12 @@ module RLSL
             return i == 0 ? v.x : (i == 1 ? v.y : (i == 2 ? v.z : v.w));
           }
 
+          static inline float *rlsl_reference_vec2(vec2 *v, int i) { return i == 0 ? &v->x : &v->y; }
+          static inline float *rlsl_reference_vec3(vec3 *v, int i) { return i == 0 ? &v->x : (i == 1 ? &v->y : &v->z); }
+          static inline float *rlsl_reference_vec4(vec4 *v, int i) {
+            return i == 0 ? &v->x : (i == 1 ? &v->y : (i == 2 ? &v->z : &v->w));
+          }
+
           #define RLSL_DEFINE_SWIZZLES(type) \
             static inline vec2 type##_swizzle2(type v, int a, int b) { \
               return vec2_new(type##_component(v, a), type##_component(v, b)); \

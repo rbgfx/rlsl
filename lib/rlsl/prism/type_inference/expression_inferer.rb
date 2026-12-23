@@ -57,7 +57,7 @@ module RLSL
         node.args.each { |arg| @infer.call(arg) }
         @infer.call(node.receiver) if node.receiver
 
-        node.type = @call_type_resolver.resolve(node)
+        node.type = node.array_length ? :int : @call_type_resolver.resolve(node)
         node
       end
 

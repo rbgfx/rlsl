@@ -119,8 +119,10 @@ module RLSL
             variable = extract_block_params(node.block).first || next_implicit_loop_variable
             return visit_range_loop(range, variable, node.block.body)
           end
+          return visit_array_loop(node) if %i[each each_with_index].include?(node.name) && node.receiver
           unless times_loop?(node)
-            raise UnsupportedSyntaxError, "Blocks are only supported for Integer#times, Range#each, and loop"
+            raise UnsupportedSyntaxError,
+                  "Blocks are only supported for Integer#times, each, Array#each_with_index, and loop"
           end
 
           count = visit(node.receiver)
@@ -128,6 +130,21 @@ module RLSL
           var_name = block_params.first || next_implicit_loop_variable
           block = visit_with_scoped_vars(node.block.body, params: [var_name]) || IR::Block.new
           IR::ForLoop.new(var_name, IR::Literal.new(0, :int), count, block)
+        end
+
+        def visit_array_loop(node)
+          array = normalize_expression(visit(node.receiver))
+          unless array.is_a?(IR::VarRef)
+            declaration = IR::VarDecl.new(next_implicit_loop_variable, array)
+            array = IR::VarRef.new(declaration.name)
+          end
+          element, index = extract_block_params(node.block)
+          index = next_implicit_loop_variable unless index && node.name == :each_with_index
+          body = visit_with_scoped_vars(node.block.body, params: [element, index].compact) || IR::Block.new
+          read = IR::VarDecl.new(element, IR::ArrayIndex.new(array, IR::VarRef.new(index))) if element
+          length = IR::FuncCall.new(:length, [array])
+          loop = IR::ForLoop.new(index, IR::Literal.new(0, :int), length, IR::Block.new([read, *body.statements].compact))
+          [declaration, attach_source_location(loop, node.location)].compact
         end
 
         def visit_while(node)

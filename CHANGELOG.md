@@ -36,6 +36,10 @@
 - Added: the integer operators `&`, `|`, `^`, `~`, `<<`, and `>>`. Integer arithmetic wraps to 32 bits in native shaders too, and literals such as `0xffffffff` give the bits of a 32-bit integer.
 - Fixed: helpers may read uniforms (`u.time`) and textures in native and Metal shaders, as they already could on GLSL and WGSL. `frag_coord` and `resolution` in a helper are rejected with a clear error.
 - Fixed: nested arrays are rejected with a clear error instead of generating invalid code.
+- Added: assignment to elements of local arrays and vectors (`values[i] = x`, `points[i].x += 1.0`), `Array.new(size, value)`, `array.length`, `array.each`, and `array.each_with_index`.
+- Fixed: native shaders no longer read memory outside of an array when an index is out of range. They use the nearest element. A literal index outside of the array is rejected.
+- Fixed: copying an array or assigning it again is rejected with a clear error instead of generating invalid code.
+- Fixed: `_` as a variable or block parameter is valid on WGSL.
 
 ## 1.0.1 - 2026-09-25
 

@@ -88,7 +88,7 @@ class IssueRegressionsTest < Test::Unit::TestCase
 
   test "unsupported blocks are diagnosed instead of discarded" do
     error = assert_raise(RLSL::Prism::UnsupportedSyntaxError) do
-      @transpiler.compile_source("values = [1.0]\nvalues.each do |value|\n  value\nend")
+      @transpiler.compile_source("values = [1.0]\nvalues.map do |value|\n  value\nend")
     end
 
     assert_include error.message, "only supported for Integer#times"

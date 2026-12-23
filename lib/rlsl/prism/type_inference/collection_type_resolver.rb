@@ -57,8 +57,13 @@ module RLSL
 
       def validate_index!(type, index)
         raise SignatureError, "Cannot index #{type}" if type == :bool || Builtins.scalar_type?(type)
+        if index.is_a?(IR::Literal) && index.value.to_i == index.value
+          return unless TypeShapes.array?(type) && type.element_count
+          return if index.value.between?(0, type.element_count - 1)
+
+          raise SignatureError, "Index #{index.value} is outside an array of #{type.element_count} elements"
+        end
         return if [nil, :int].include?(index.type)
-        return if index.is_a?(IR::Literal) && index.value.to_i == index.value
 
         raise SignatureError, "Index must be an integer, got #{index.type}"
       end
