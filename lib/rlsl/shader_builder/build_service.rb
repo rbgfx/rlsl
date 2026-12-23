@@ -12,9 +12,9 @@ module RLSL
 
       def compile_and_load
         compiler = native_extension_compiler
-        base_code = generate_c_code
-        extension_name = compiler.extension_name_for(base_code)
-        c_code = generate_c_code(extension_name: extension_name)
+        sources = resolved_sources(:c)
+        extension_name = compiler.extension_name_for(generate_c_code(sources))
+        c_code = generate_c_code(sources, extension_name: extension_name)
         artifact = compiler.build(c_code, ext_name: extension_name)
 
         require artifact.file
@@ -56,8 +56,8 @@ module RLSL
 
       private
 
-      def generate_c_code(extension_name: @name)
-        helpers_code, fragment_code = resolved_sources(:c)
+      def generate_c_code(sources, extension_name: @name)
+        helpers_code, fragment_code = sources
         codegen = CodeGenerator.new(
           @name,
           @definition.uniforms,

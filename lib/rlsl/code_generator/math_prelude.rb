@@ -8,6 +8,10 @@ module RLSL
       module_function
 
       def componentwise_functions
+        @componentwise_functions ||= generate_componentwise_functions
+      end
+
+      def generate_componentwise_functions
         scalar_functions = Prism::Emitters::CEmitter::PROFILE.math_functions.merge(mod: "rlsl_mod")
         Prism::Builtins::FUNCTIONS.select { |name, _signature| Prism::Builtins.componentwise?(name) }.flat_map do |name, signature|
           parameters = %w[a b c].first(name == :atan ? 1 : signature[:args].length)

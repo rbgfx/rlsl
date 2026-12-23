@@ -28,17 +28,10 @@ module RLSL
 
       def helpers_source(target)
         return source_snippet("") unless @definition.helpers_block
-        if @definition.helpers_mode == :ruby_source
-          source = @definition.helpers_block.call
-          return source_snippet(
-            helpers_transpiler.transpile_helpers_source(source, target, @definition.custom_functions),
-            format: :target
-          )
-        end
         return source_snippet(@definition.helpers_block.call) unless ruby_helpers?
 
         source_snippet(
-          helpers_transpiler.transpile_helpers(@definition.helpers_block, target, @definition.custom_functions),
+          helpers_transpiler.emit(target, compilation: helpers_compilation, needs_return: false),
           format: :target
         )
       end
@@ -75,26 +68,29 @@ module RLSL
       end
 
       def helper_globals
-        ruby_helpers? && @definition.helpers_block ? extract_global_types(helpers_ir) : {}
+        ruby_helpers? && @definition.helpers_block ? extract_global_types(helpers_compilation.ir) : {}
       end
 
       def helper_origins
         return {} unless @definition.helpers_block
-        return Prism::Transpiler.helpers_in(helpers_ir) if ruby_helpers?
+        return Prism::Transpiler.helpers_in(helpers_compilation.ir) if ruby_helpers?
 
         called = @definition.helpers_block.call.to_s.scan(/\b([A-Za-z_]\w*)\s*\(/).flatten.map(&:to_sym)
         (@definition.custom_functions.keys & called).to_h { |name| [name, :c] }
       end
 
-      def helpers_ir
-        @helpers_ir ||= if @definition.helpers_mode == :ruby_source
-                          helpers_transpiler.compile_helpers_source(
-                            @definition.helpers_block.call,
-                            @definition.custom_functions
-                          )
-                        else
-                          helpers_transpiler.compile_helpers(@definition.helpers_block, @definition.custom_functions)
-                        end.ir
+      def helpers_compilation
+        @helpers_compilation ||= if @definition.helpers_mode == :ruby_source
+                                   helpers_transpiler.compile_helpers_source(
+                                     @definition.helpers_block.call,
+                                     @definition.custom_functions
+                                   )
+                                 else
+                                   helpers_transpiler.compile_helpers(
+                                     @definition.helpers_block,
+                                     @definition.custom_functions
+                                   )
+                                 end
       end
 
       def extract_global_types(ir)

@@ -20,6 +20,7 @@
 - Changed: errors in `fragment_source` and `helpers_source` include the parser's message.
 - Fixed: assigning to anything other than local variables in a multiple assignment is rejected instead of generating invalid code.
 - Fixed: integer `%` with a negative operand gives the same result on GLSL as on the other targets.
+- Changed: each build analyzes a shader once, which makes `RLSL.define` with a cached shader about 2.5 times faster.
 
 ## 1.0.1 - 2026-09-25
 
