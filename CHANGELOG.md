@@ -28,6 +28,8 @@
 - Added: `round`, `trunc`, `saturate`, `radians`, `degrees`, `inversesqrt`, `exp2`, `log2`, `sinh`, `cosh`, and `tanh`.
 - Added: conversions with `int(x)`, `x.to_i`, `float(i)`, and `i.to_f`, and built-ins called as methods without arguments, as in `p.length`.
 - Fixed: `reflect` and `refract` accept `vec2` and `vec4` on C, and `vec3(v4)` and `vec2(v3)` are valid on C, WGSL, and MSL.
+- Added: `until`, `loop do`, `(a..b).each`, and `case`/`when` with values and ranges.
+- Fixed: variables that only the later branches of an `if`/`elsif` chain assign are declared.
 
 ## 1.0.1 - 2026-09-25
 

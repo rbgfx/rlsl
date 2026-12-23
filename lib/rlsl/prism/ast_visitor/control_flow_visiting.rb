@@ -10,10 +10,11 @@ module RLSL
           visitors[::Prism::IfNode] = :visit_if if defined?(::Prism::IfNode)
           visitors[::Prism::ElseNode] = :visit_else if defined?(::Prism::ElseNode)
           visitors[::Prism::UnlessNode] = :visit_unless if defined?(::Prism::UnlessNode)
+          visitors[::Prism::CaseNode] = :visit_case if defined?(::Prism::CaseNode)
           visitors[::Prism::ReturnNode] = :visit_return if defined?(::Prism::ReturnNode)
-          visitors[::Prism::RangeNode] = :visit_range if defined?(::Prism::RangeNode)
           visitors[::Prism::ForNode] = :visit_for if defined?(::Prism::ForNode)
           visitors[::Prism::WhileNode] = :visit_while if defined?(::Prism::WhileNode)
+          visitors[::Prism::UntilNode] = :visit_until if defined?(::Prism::UntilNode)
           visitors[::Prism::BreakNode] = :visit_break if defined?(::Prism::BreakNode)
           visitors[::Prism::NextNode] = :visit_next if defined?(::Prism::NextNode)
         end.freeze
@@ -50,6 +51,40 @@ module RLSL
           IR::IfStatement.new(condition, then_branch, else_branch, hoisted_variables: hoisted_variables)
         end
 
+        def visit_case(node)
+          hoisted_variables = hoist_branch_variables(node)
+          else_branch = node.else_clause && visit_with_scoped_vars(node.else_clause)
+
+          node.conditions.reverse.each_with_index.reduce(else_branch) do |following, (clause, index)|
+            IR::IfStatement.new(
+              visit_when_conditions(node.predicate, clause),
+              visit_with_scoped_vars(clause.statements) || IR::Block.new,
+              following,
+              hoisted_variables: index == node.conditions.length - 1 ? hoisted_variables : {}
+            )
+          end
+        end
+
+        def visit_when_conditions(predicate, clause)
+          clause.conditions.map { |condition| visit_when_condition(predicate, condition) }
+                .reduce { |left, right| IR::BinaryOp.new("||", left, right, :bool) }
+        end
+
+        def visit_when_condition(predicate, condition)
+          return normalize_expression(visit(condition)) unless predicate
+
+          bounds = if condition.is_a?(::Prism::RangeNode)
+                     [[">=", condition.left], [condition.exclude_end? ? "<" : "<=", condition.right]].select(&:last)
+                   else
+                     [["==", condition]]
+                   end
+          comparisons = bounds.map do |operator, bound|
+            value = IR::Parenthesized.new(normalize_expression(visit(predicate)))
+            IR::BinaryOp.new(operator, value, normalize_expression(visit(bound)), :bool)
+          end
+          comparisons.reduce { |left, right| IR::BinaryOp.new("&&", left, right, :bool) }
+        end
+
         def visit_return(node)
           arguments = node.arguments&.arguments || []
           if arguments.length > 1
@@ -60,20 +95,32 @@ module RLSL
           IR::Return.new(expr)
         end
 
-        def visit_range(node)
-          [visit(node.left), visit(node.right), node.exclude_end?]
+        def visit_for(node)
+          range = range_literal(node.collection)
+          raise UnsupportedSyntaxError, "for only supports ranges, such as 0...4" unless range
+
+          visit_range_loop(range, node.index.name.to_sym, node.statements)
         end
 
-        def visit_for(node)
-          range = visit(node.collection)
-          variable = node.index.name.to_sym
-          body = visit_with_scoped_vars(node.statements, params: [variable]) || IR::Block.new
-          IR::ForLoop.new(variable, range[0], range[1], body, exclude_end: range[2])
+        def visit_range_loop(range, variable, statements)
+          raise UnsupportedSyntaxError, "A loop over a range needs both bounds" unless range.left && range.right
+
+          range_start = visit(range.left)
+          range_end = visit(range.right)
+          body = visit_with_scoped_vars(statements, params: [variable]) || IR::Block.new
+          IR::ForLoop.new(variable, range_start, range_end, body, exclude_end: range.exclude_end?)
         end
 
         def visit_call_with_block(node)
+          if infinite_loop?(node)
+            return IR::WhileLoop.new(IR::BoolLiteral.new(true), visit_with_scoped_vars(node.block.body) || IR::Block.new)
+          end
+          if node.name == :each && (range = range_literal(node.receiver))
+            variable = extract_block_params(node.block).first || next_implicit_loop_variable
+            return visit_range_loop(range, variable, node.block.body)
+          end
           unless times_loop?(node)
-            raise UnsupportedSyntaxError, "Blocks are only supported for Integer#times loops"
+            raise UnsupportedSyntaxError, "Blocks are only supported for Integer#times, Range#each, and loop"
           end
 
           count = visit(node.receiver)
@@ -89,6 +136,12 @@ module RLSL
           IR::WhileLoop.new(condition, body)
         end
 
+        def visit_until(node)
+          condition = IR::UnaryOp.new("!", visit(node.predicate))
+          body = visit_with_scoped_vars(node.statements) || IR::Block.new
+          IR::WhileLoop.new(condition, body)
+        end
+
         def visit_break(_node)
           IR::Break.new
         end
@@ -99,16 +152,21 @@ module RLSL
           IR::Next.new
         end
 
+        def infinite_loop?(node)
+          node.name == :loop && node.receiver.nil? && node.arguments.nil? && node.block.is_a?(::Prism::BlockNode)
+        end
+
+        def range_literal(node)
+          node = node.body.body.first if node.is_a?(::Prism::ParenthesesNode) && node.body.is_a?(::Prism::StatementsNode)
+          node if node.is_a?(::Prism::RangeNode)
+        end
+
         def times_loop?(node)
           node.name.to_s == "times" && node.receiver
         end
 
         def hoist_branch_variables(node)
-          then_names = definitely_assigned_names(node.statements)
-          else_node = node.respond_to?(:subsequent) ? node.subsequent : node.else_clause
-          else_names = definitely_assigned_names(else_node)
-
-          (then_names & else_names).each_with_object({}) do |name, variables|
+          definitely_assigned_names(node).each_with_object({}) do |name, variables|
             next if known_variable?(name)
 
             declare_variable(name)
@@ -132,7 +190,9 @@ module RLSL
             definitely_assigned_names(node.statements) & definitely_assigned_names(node.subsequent)
           when ::Prism::UnlessNode
             definitely_assigned_names(node.statements) & definitely_assigned_names(node.else_clause)
-          when ::Prism::ElseNode
+          when ::Prism::CaseNode
+            [*node.conditions, node.else_clause].map { |branch| definitely_assigned_names(branch) }.reduce(:&)
+          when ::Prism::ElseNode, ::Prism::WhenNode
             definitely_assigned_names(node.statements)
           else
             Set.new

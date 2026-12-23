@@ -32,6 +32,98 @@ class SyntaxTest < Test::Unit::TestCase
     RUBY
   end
 
+  test "until, loop, and Range#each repeat their body" do
+    assert_shader_color([0.25, 0.5, 0.75], <<~RUBY)
+      r = 0.0
+      until r > 0.2
+        r += 0.125
+      end
+      g = 0.0
+      n = 0
+      loop do
+        n += 1
+        next if n == 2
+        g += 0.25
+        break if n >= 3
+      end
+      b = 0.0
+      (-1..1).each do |i|
+        (0...2).each { |j| b += (i + 1) * j * 0.25 }
+      end
+      vec3(r, g, b)
+    RUBY
+  end
+
+  test "a loop over anything but a range with two bounds is rejected" do
+    {
+      "[1.0].each { |x| x }" => "Blocks are only supported for Integer#times, Range#each, and loop",
+      "(0..).each { |x| x }" => "A loop over a range needs both bounds",
+      "for x in [1.0]\n  x\nend" => "for only supports ranges, such as 0...4"
+    }.each do |source, message|
+      error = assert_raise(RLSL::Prism::UnsupportedSyntaxError) { build_shader("#{source}\nvec3(0.0)").build_glsl_shader }
+      assert_include error.message, message
+    end
+  end
+
+  test "case selects a branch by value and by range" do
+    helpers = <<~RUBY
+      def pick(i)
+        case i
+        when 0 then vec2(0.0)
+        when 1, 2 then vec2(0.25, 0.5)
+        else vec2(1.0)
+        end
+      end
+    RUBY
+    fragment = <<~RUBY
+      a = pick(2)
+      case a.x * 2.0
+      when 0.0...0.5 then level = 0.125
+      when 0.5..0.75
+        scale = 0.5
+        level = scale * 0.75
+      else level = 1.0
+      end
+      extra = case
+              when u.time > 1.0 then 1.0
+              when u.time > 0.25 then 0.375
+              else 0.0
+              end
+      case 3
+      when ..2 then extra = 9.0
+      when 4.. then extra = 8.0
+      end
+      vec3(a.x, a.y, level + extra)
+    RUBY
+    assert_shader_color([0.25, 0.5, 0.75], fragment, helpers: helpers) do
+      define :pick, returns: :vec2, params: { i: :int }
+    end
+  end
+
+  test "variables that only the later branches share are declared" do
+    assert_shader_color([0.25, 0.5, 0.75], <<~RUBY)
+      if u.time > 0.9
+        r = 1.0
+      elsif u.time > 0.4
+        half = 0.125
+        r = half * 2.0
+      else
+        half = 0.5
+        r = half
+      end
+      case 2
+      when 0 then g = 1.0
+      when 1
+        part = 1.0
+        g = part
+      else
+        part = 0.25
+        g = part * 2.0
+      end
+      vec3(r, g, 0.75)
+    RUBY
+  end
+
   test "next is rejected outside loops and with a value" do
     error = assert_raise(RLSL::ParseError) do
       build_shader("next vec3(1.0) if u.time > 0.0\nvec3(0.0)").build_glsl_shader

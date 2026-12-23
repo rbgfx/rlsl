@@ -48,10 +48,8 @@ module RLSL
           end
 
           def elsif_node?(node)
-            return true if node.is_a?(IR::IfStatement)
-            return false unless node.is_a?(IR::Block)
-
-            node.statements.length == 1 && node.statements.first.is_a?(IR::IfStatement)
+            node = node.statements.first if node.is_a?(IR::Block) && node.statements.length == 1
+            node.is_a?(IR::IfStatement) && node.hoisted_variables.empty?
           end
 
           def emit_return(node)
