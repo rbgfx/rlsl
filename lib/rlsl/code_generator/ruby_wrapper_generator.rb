@@ -55,7 +55,12 @@ module RLSL
             return NULL;
           }
 
-          static VALUE shader_#{@context.name}_render(VALUE self, VALUE rb_buffer, VALUE rb_width, VALUE rb_height#{@context.uniform_argument_list}) {
+          static VALUE shader_#{@context.name}_render(int argc, VALUE *argv, VALUE self) {
+            rb_check_arity(argc, #{@context.render_arity}, #{@context.render_arity});
+            VALUE rb_buffer = argv[0];
+            VALUE rb_width = argv[1];
+            VALUE rb_height = argv[2];
+            #{@context.uniform_arguments}
             long long requested_width = NUM2LL(rb_width);
             long long requested_height = NUM2LL(rb_height);
             if (requested_width <= 0 || requested_width > INT_MAX ||

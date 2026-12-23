@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fixed: cached native shaders are rebuilt after switching Ruby versions instead of failing with an incompatible library error.
+- Fixed: native shaders accept more than 12 uniforms.
 - Fixed: variables, helpers, and uniforms may use names that a target reserves (`half`, `sample`, `target`, `length`) or that its standard library defines (`random`, `index`, `round`).
 - Fixed: helper names that are not valid identifiers, such as `inside?`, are rejected when they are declared.
 - Fixed: parenthesized conditional expressions such as `(a > b ? 1.0 : 0.0) * c` and `elsif` chains used as values no longer generate invalid code.

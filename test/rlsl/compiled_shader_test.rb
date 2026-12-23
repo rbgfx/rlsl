@@ -97,6 +97,18 @@ class CompiledShaderTest < Test::Unit::TestCase
     RLSL::CompiledShaders.singleton_class.remove_method(:empty_uniforms_render) if RLSL::CompiledShaders.respond_to?(:empty_uniforms_render)
   end
 
+  test "native shaders accept more uniforms than a fixed-arity method can take" do
+    names = (0...20).map { |index| :"gain#{index}" }
+    builder = RLSL::ShaderBuilder.new(:many_uniforms)
+    builder.uniforms { names.each { |name| float name } }
+    builder.fragment_source("|coord, size, u|\nvec3(u.gain0, u.gain12, u.gain19)")
+    buffer = "\0".b * 4
+
+    builder.compile_and_load.render(buffer, 1, 1, names.to_h { |name| [name, name == :gain12 ? 1.0 : 0.0] })
+
+    assert_equal [0, 255, 0, 255], buffer.bytes
+  end
+
   test "render raises when a required uniform is missing" do
     RLSL::CompiledShaders.define_singleton_method(:missing_uniform_render) do |*args|
     end

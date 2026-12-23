@@ -35,9 +35,10 @@ module RLSL
         end
       end
 
-      def uniform_argument_list
-        arguments = @uniforms.map { |uniform_name, _| "VALUE rb_#{ReservedNames.escape(uniform_name, :c)}" }
-        arguments.empty? ? "" : ", #{arguments.join(', ')}"
+      def uniform_arguments
+        uniform_entries.each_with_index.map do |(uniform_name, _spec), index|
+          "VALUE rb_#{uniform_name} = argv[#{index + 3}];"
+        end.join("\n")
       end
     end
   end
