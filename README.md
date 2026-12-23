@@ -226,9 +226,9 @@ Scalar and vector uniforms (`bool`, `int`, `float`, and `vec2` through `vec4`) a
 
 ## Supported Syntax
 
-- Local variables, multiple assignment, and compound assignment (`x += 1.0`)
+- Local variables, multiple and chained assignment, and compound assignment (`x += 1.0`)
 - Components, swizzles, and indices (`p.x`, `p.xy`, `color.rgb`, `p[i]`, `matrix[column][row]`), and assignment to components of a local vector (`p.x = 0.5`, `p.xz *= rotation`)
-- `if`, `elsif`, `else`, `unless`, modifier conditions, and conditional expressions
+- `if`, `elsif`, `else`, `unless`, modifier conditions, and conditional expressions. On WGSL, a conditional expression that calls a helper must be the whole value of an assignment or a return.
 - `case` with values and ranges, as in `when 1, 2` and `when 0.0...0.5`
 - `n.times`, `(0...n).each`, `for i in 0...n`, `while`, `until`, and `loop do`, with `break` and `next`
 - `+`, `-`, `*`, `/`, `%`, and `**`. Dividing integers gives a float, and so does `**`. A negative base needs an integer exponent, as in `x ** 2`. `%` floors floats as Ruby does, but truncates integers, so `-7 % 3` is `-1`.

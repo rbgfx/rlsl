@@ -7,7 +7,7 @@
 - Fixed: variables, helpers, and uniforms may use names that a target reserves (`half`, `sample`, `target`, `length`) or that its standard library defines (`random`, `index`, `round`).
 - Fixed: helper names that are not valid identifiers, such as `inside?`, are rejected when they are declared.
 - Fixed: parenthesized conditional expressions such as `(a > b ? 1.0 : 0.0) * c` and `elsif` chains used as values no longer generate invalid code.
-- Added: conditional expressions work on WGSL, except when a branch calls a helper function.
+- Added: conditional expressions work on WGSL. One that calls a helper must be the whole value of an assignment or a return, as in `x = a > b ? f(a) : g(b)`.
 - Fixed: helpers may call functions and read constants defined below them on C, GLSL, and MSL.
 - Fixed: constants declared in helpers or fragments are valid on GLSL and MSL, may be computed (`normalize(...)`, `COLOR * 0.5`), and `vec3(0.5)` constants fill every component on C and MSL.
 - Added: math and range built-ins (`sin`, `fract`, `max`, `clamp`, `mix`, and so on) accept vectors on every target, including the scalar mixes GLSL allows, such as `max(color, 0.0)`.
@@ -30,6 +30,7 @@
 - Fixed: `reflect` and `refract` accept `vec2` and `vec4` on C, and `vec3(v4)` and `vec2(v3)` are valid on C, WGSL, and MSL.
 - Added: `until`, `loop do`, `(a..b).each`, and `case`/`when` with values and ranges.
 - Fixed: variables that only the later branches of an `if`/`elsif` chain assign are declared.
+- Added: chained assignments, such as `r = g = b = 0.5`. Assignments in any other value are rejected instead of generating invalid code.
 
 ## 1.0.1 - 2026-09-25
 

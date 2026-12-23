@@ -100,6 +100,19 @@ class SyntaxTest < Test::Unit::TestCase
     end
   end
 
+  test "one value can be assigned to several variables" do
+    assert_shader_color([0.25, 0.5, 0.5], <<~RUBY)
+      r = g = b = 0.25
+      g = b = r * 2.0
+      if u.time > 0.0
+        s = t = 1.0
+      else
+        s = t = 0.0
+      end
+      vec3(r, g, b) * s * t
+    RUBY
+  end
+
   test "variables that only the later branches share are declared" do
     assert_shader_color([0.25, 0.5, 0.75], <<~RUBY)
       if u.time > 0.9
@@ -233,6 +246,9 @@ class SyntaxTest < Test::Unit::TestCase
       "u.time = 1.0" => "Only components of local variables can be assigned",
       "C = vec3(1.0)\nC.x = 1.0" => "Only components of local variables can be assigned",
       "p = vec3(0.0)\np.xx = vec2(1.0)" => "Cannot assign to xx, which repeats a component",
+      "vec3(x = 1.0)" => "An assignment or a loop cannot be used as a value",
+      "x = 0.0\ny = x += 1.0" => "An assignment or a loop cannot be used as a value",
+      "x = 0.0\nwhile (x += 1.0) < 3.0\nend" => "An assignment or a loop cannot be used as a value",
       "p = vec3(0.0)\np.width = 1.0" => "Cannot assign to width, which is not a vector component",
       "a = [0.0, 1.0]\na[0] = 1.0" => "Assigning array elements is not supported",
       "p = vec3(0.0)\np.x, b = [1.0, 2.0]" => "Multiple assignment only supports local variables"

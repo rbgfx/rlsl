@@ -30,6 +30,36 @@ class ConditionalExpressionTest < Test::Unit::TestCase
     RUBY
   end
 
+  test "a conditional expression may call helpers and choose matrices" do
+    helpers = <<~RUBY
+      def half(x)
+        x * 0.5
+      end
+
+      def level(x)
+        x > 0.4 ? half(x) : (x > 0.2 ? half(half(x)) : 0)
+      end
+
+      def color(x)
+        u = level(x)
+        u > 0.0 ? vec3(u, level(1.0), 0.0) : vec3(half(1.0))
+      end
+    RUBY
+    fragment = <<~RUBY
+      turn = u.time > 0.7 ? mat2(1.0) : mat2(0.0, 1.0, 1.0, 0.0)
+      p = vec3(0.0)
+      p.xy = u.time > 0.2 ? turn * vec2(0.0, half(0.5)) : vec2(half(1.0))
+      p.x = (u.time > 0.7 ? 1.0 : half(1.5))
+      return u.time > 0.2 ? color(0.5) + vec3(0.0, 0.0, p.x) : vec3(half(1.0)) if u.time > 0.1
+      vec3(0.0)
+    RUBY
+    assert_shader_color([0.25, 0.5, 0.75], fragment, helpers: helpers) do
+      define :half, returns: :float, params: { x: :float }
+      define :level, returns: :float, params: { x: :float }
+      define :color, returns: :vec3, params: { x: :float }
+    end
+  end
+
   test "an assignment inside a conditional expression is rejected" do
     error = assert_raise(RLSL::Prism::UnsupportedSyntaxError) do
       build_shader("z = if u.time > 0.5 then y = 1.0 else 0.0 end\nvec3(z)").build_glsl_shader

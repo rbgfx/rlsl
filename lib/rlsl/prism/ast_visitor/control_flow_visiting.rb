@@ -183,7 +183,7 @@ module RLSL
               names.merge(definitely_assigned_names(statement))
             end
           when ::Prism::LocalVariableWriteNode, ::Prism::LocalVariableOperatorWriteNode
-            Set[node.name.to_sym]
+            Set[node.name.to_sym] | definitely_assigned_names(node.value)
           when ::Prism::MultiWriteNode
             Set.new(node.lefts.grep(::Prism::LocalVariableTargetNode).map { |target| target.name.to_sym })
           when ::Prism::IfNode

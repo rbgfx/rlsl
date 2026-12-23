@@ -20,7 +20,16 @@ module RLSL
 
         def visit_local_variable_write(node)
           name = node.name.to_sym
-          value = normalize_expression(visit(node.value))
+          if node.value.is_a?(::Prism::LocalVariableWriteNode)
+            assignments = [*visit(node.value)]
+            value = visit_local_variable_read(node.value)
+            return assignments << attach_source_location(assign_local_variable(name, value), node.location)
+          end
+
+          assign_local_variable(name, normalize_expression(visit(node.value)))
+        end
+
+        def assign_local_variable(name, value)
           emitted_name = emitted_assignment_name(name)
 
           if known_variable?(name)

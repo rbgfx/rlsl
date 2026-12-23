@@ -241,13 +241,14 @@ class IssueRegressionsTest < Test::Unit::TestCase
 
   test "WGSL rejects conditional expressions that would call helpers eagerly" do
     @transpiler = RLSL::Prism::Transpiler.new({}, { shade: { returns: :float, params: {} } })
-    source = "value = if true\n  shade()\nelse\n  2.0\nend\nvec3(value)"
+    source = "vec3(true ? shade() : 2.0)"
 
     error = assert_raise(RLSL::Prism::TargetCapabilityError) do
       @transpiler.transpile_source(source, :wgsl)
     end
     assert_include error.message, "evaluate both branches"
-    assert_include error.message, "at (shader source):1:9"
+    assert_include error.message, "assign the conditional to a variable first"
+    assert_include error.message, "at (shader source):1:6"
   end
 
   test "MSL texture calls use a declared sampler and preserve LOD" do

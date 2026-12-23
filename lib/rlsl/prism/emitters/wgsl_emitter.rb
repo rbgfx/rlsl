@@ -93,15 +93,32 @@ module RLSL
           "#{node.operator == '==' ? 'all' : 'any'}(#{emit(node.left)} #{node.operator} #{emit(node.right)})"
         end
 
+        def emit_statement(node, needs_return: false)
+          lowered = conditional_statement(node)
+          return super unless lowered
+
+          declaration = super(IR::VarDecl.new(node.name, nil, node.type)) if node.is_a?(IR::VarDecl)
+          "#{declaration}#{super(lowered)}"
+        end
+
+        def emit_terminal_statement(node)
+          return super unless branching_ternary(node)
+
+          emit_statement(IR::Return.new(node))
+        end
+
+        # WGSL has no conditional operator, and select evaluates both branches.
         def emit_ternary(node)
           if [node.then_expr, node.else_expr].any? { |branch| calls_helper?(branch) }
             raise TargetCapabilityError,
-                  "WGSL conditional expressions evaluate both branches, so they cannot call helper functions; " \
-                  "use an if statement"
+                  "WGSL conditional expressions inside a larger expression evaluate both branches, so they cannot " \
+                  "call helper functions; assign the conditional to a variable first"
           end
 
           if Builtins.matrix_type?(node.type)
-            raise TargetCapabilityError, "WGSL conditional expressions cannot choose between matrices; use an if statement"
+            raise TargetCapabilityError,
+                  "WGSL conditional expressions inside a larger expression cannot choose between matrices; " \
+                  "assign the conditional to a variable first"
           end
 
           then_expr = emit_typed_argument(node.then_expr, node.type)
@@ -253,6 +270,30 @@ module RLSL
         end
 
         private
+
+        # Returns an if statement for a statement whose value select cannot choose.
+        def conditional_statement(node)
+          case node
+          when IR::VarDecl
+            choose(node.initializer) { |value| IR::Assignment.new(IR::VarRef.new(node.name, node.type), value) }
+          when IR::Assignment
+            choose(node.value) { |value| IR::Assignment.new(node.target, value) }
+          when IR::Return
+            choose(node.expression) { |value| IR::Return.new(value) }
+          end
+        end
+
+        def choose(value)
+          ternary = branching_ternary(value)
+          return unless ternary
+
+          IR::IfStatement.new(ternary.condition, yield(ternary.then_expr), yield(ternary.else_expr))
+        end
+
+        def branching_ternary(node)
+          node = node.expression while node.is_a?(IR::Parenthesized)
+          node if node.is_a?(IR::Ternary) && (Builtins.matrix_type?(node.type) || calls_helper?(node.then_expr) || calls_helper?(node.else_expr))
+        end
 
         def calls_helper?(node)
           IR::Traversal.each(node).any? do |current|

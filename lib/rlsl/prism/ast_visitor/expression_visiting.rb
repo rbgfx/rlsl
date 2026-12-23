@@ -130,6 +130,9 @@ module RLSL
         end
 
         def normalize_expression(node)
+          if [*node].any? { |part| statement?(part) }
+            raise UnsupportedSyntaxError, "An assignment or a loop cannot be used as a value"
+          end
           return node unless node.is_a?(IR::IfStatement)
 
           then_expr = extract_if_branch_expr(node.then_branch)
@@ -148,9 +151,13 @@ module RLSL
           return nil if branch.is_a?(IR::Block) && !single_statement_block?(branch)
 
           expression = branch.is_a?(IR::Block) ? branch.statements.first : branch
-          return nil if STATEMENT_NODES.any? { |klass| expression.is_a?(klass) }
+          return nil if statement?(expression)
 
           normalize_expression(expression)
+        end
+
+        def statement?(node)
+          STATEMENT_NODES.any? { |klass| node.is_a?(klass) }
         end
 
         def single_statement_block?(node)
