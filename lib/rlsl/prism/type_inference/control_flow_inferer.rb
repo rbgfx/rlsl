@@ -73,25 +73,26 @@ module RLSL
           @infer.call(node.body)
 
           node.return_type ||= node.body&.type
-          validate_return_types!(node) if node.return_type
+          validate_return_types!(node.body, node.return_type, "Function #{node.name}") if node.return_type
           node.type = node.return_type
         end
 
         node
       end
 
-      private
-
-      def validate_return_types!(function)
-        expressions = explicit_return_expressions(function.body)
-        expressions.concat(terminal_expressions(function.body))
+      def validate_return_types!(body, return_type, context)
+        expressions = explicit_return_expressions(body)
+        expressions.concat(terminal_expressions(body))
         expressions.uniq.each do |expression|
-          next if compatible_return?(function.return_type, expression)
+          next if compatible_return?(return_type, expression)
 
-          raise SignatureError,
-                "Function #{function.name} returns #{return_type_of(expression).inspect}, expected #{function.return_type.inspect}"
+          raise SignatureError.new(
+            "#{context} returns #{return_type_of(expression).inspect}, expected #{return_type.inspect}"
+          ).with_source_location(expression.location)
         end
       end
+
+      private
 
       def explicit_return_expressions(node)
         case node

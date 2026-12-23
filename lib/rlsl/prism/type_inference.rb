@@ -119,6 +119,10 @@ module RLSL
         raise
       end
 
+      def validate_return_types!(body, return_type, context)
+        @control_flow_inferer.validate_return_types!(body, return_type, context)
+      end
+
       private
 
       def register_inferers

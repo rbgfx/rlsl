@@ -36,11 +36,12 @@ module RLSL
         IR::Traversal.each(ir).grep(IR::FunctionDefinition).to_h { |function| [function.name, :ruby] }
       end
 
-      def initialize(uniforms = {}, custom_functions = {}, globals: {}, helpers: {})
+      def initialize(uniforms = {}, custom_functions = {}, globals: {}, helpers: {}, fragment_type: nil)
         @uniforms = uniforms
         @custom_functions = custom_functions
         @globals = globals
         @helpers = helpers
+        @fragment_type = fragment_type
         @source_extractor = SourceExtractor.new
       end
 
@@ -133,6 +134,7 @@ module RLSL
         )
         register_pipeline_symbols(inference)
         inference.infer(ir)
+        inference.validate_return_types!(ir, @fragment_type, "Shader fragment") if @fragment_type
       end
 
       def register_pipeline_symbols(inference)

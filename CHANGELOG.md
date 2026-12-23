@@ -15,6 +15,7 @@
 - Fixed: `%` accepts vectors, and built-ins may be called as methods with arguments, as in `x.clamp(0.0, 1.0)`.
 - Fixed: `mat2(0.5)` is valid on WGSL, and `inverse` and `.stpq` components are valid on WGSL and MSL. Matrix constructor arguments that only GLSL accepts are rejected on the other targets.
 - Fixed: `==` and `!=` compare whole vectors on every target.
+- Fixed: a fragment that does not return a `vec3` reports the type it returns and its location instead of a compiler error.
 
 ## 1.0.1 - 2026-09-25
 

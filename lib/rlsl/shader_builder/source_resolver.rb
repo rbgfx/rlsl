@@ -63,7 +63,11 @@ module RLSL
       end
 
       def fragment_transpiler
-        @fragment_transpiler ||= build_transpiler(globals: helper_globals, helpers: helper_origins)
+        @fragment_transpiler ||= build_transpiler(
+          globals: helper_globals,
+          helpers: helper_origins,
+          fragment_type: :vec3
+        )
       end
 
       def build_transpiler(**context)
