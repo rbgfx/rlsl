@@ -143,10 +143,6 @@ module RLSL
         end
       end
 
-      def infer_child_scope(node)
-        infer_in_scope { infer(node) }
-      end
-
       def infer_in_scope(initial_scope = nil)
         initial_scope ? @types.push(initial_scope) : @types.push
 
