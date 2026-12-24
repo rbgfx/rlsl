@@ -39,6 +39,7 @@ module RLSL
       def resolve_builtin(node, signature)
         arg_types = effective_arg_types(node)
         @call_validator.validate_builtin!(node, arg_types, signature)
+        reject_misused_arguments!(node, arg_types, signature)
         return resolve_componentwise(node, signature, arg_types) if signature.key?(:componentwise)
 
         return_type = Builtins.resolve_return_type(signature[:returns], arg_types)
@@ -48,6 +49,13 @@ module RLSL
 
         node.expected_arg_types = signature[:args].first(arg_types.length)
         return_type
+      end
+
+      def reject_misused_arguments!(node, arg_types, signature)
+        arg_types.zip(signature[:args]) do |type, expected|
+          hint = TypeShapes.misuse_hint(type) unless expected == type
+          raise SignatureError, "Cannot pass #{type} to #{node.name}; #{hint}" if hint
+        end
       end
 
       def resolve_componentwise(node, signature, arg_types)

@@ -72,7 +72,7 @@ module RLSL
         return {} unless @definition.helpers_block
         return extract_global_types(helpers_compilation.ir) if ruby_helpers?
 
-        @definition.helpers_block.call.to_s.scan(/\b[A-Z]\w*/).to_h { |name| [name.to_sym, nil] }
+        @definition.helpers_block.call.to_s.scan(/\b[A-Za-z_]\w*/).to_h { |name| [name.to_sym, nil] }
       end
 
       def helper_origins

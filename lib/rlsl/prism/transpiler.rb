@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "prism"
+require "set"
 
 require_relative "ir/nodes"
 require_relative "compilation_unit"
@@ -163,8 +164,13 @@ module RLSL
       def apply_function_signatures(ir, signatures)
         return unless ir.is_a?(IR::Block)
 
+        defined = Set.new
         ir.statements.each do |stmt|
           next unless stmt.is_a?(IR::FunctionDefinition)
+
+          unless defined.add?(stmt.name)
+            raise SignatureError.new("Function #{stmt.name} is defined twice").with_source_location(stmt.location)
+          end
 
           sig = signatures[stmt.name]
           unless sig

@@ -52,8 +52,9 @@ module RLSL
 
         def visit_parentheses(node)
           inner = visit(node.body)
-          inner = inner.statements.first if single_statement_block?(inner)
-          IR::Parenthesized.new(normalize_expression(inner))
+          raise UnsupportedSyntaxError, "Parentheses need exactly one expression" unless single_statement_block?(inner)
+
+          IR::Parenthesized.new(normalize_expression(inner.statements.first))
         end
 
         def visit_call(node)
@@ -147,7 +148,7 @@ module RLSL
         end
 
         def visit_global_variable_read(node)
-          IR::VarRef.new(node.name.to_s.sub(/^\$/, "").to_sym)
+          IR::VarRef.new(node.name.to_s.sub(/^\$/, "").to_sym, global: true)
         end
 
         def normalize_expression(node)

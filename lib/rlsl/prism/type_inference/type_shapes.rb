@@ -28,6 +28,17 @@ module RLSL
 
         nil
       end
+
+      # What to write instead of a type that is no single value: an array, the
+      # uniforms, a texture, or several returned values. Other types give nil.
+      def misuse_hint(type)
+        case type
+        when ArrayType then "use its elements, as in a[0]"
+        when Array, IR::TupleType then "assign the values first, as in a, b = f(x)"
+        when :uniforms then "read one of them, as in u.time"
+        when :sampler2D then "read it with texture"
+        end
+      end
     end
   end
 end

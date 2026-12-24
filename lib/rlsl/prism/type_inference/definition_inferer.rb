@@ -13,7 +13,7 @@ module RLSL
 
       def infer_var_decl(node)
         @infer.call(node.initializer) if node.initializer
-        reject_array!(node.name, node.initializer) unless node.initializer.is_a?(IR::ArrayLiteral)
+        reject_whole!(node.name, node.initializer) unless node.initializer.is_a?(IR::ArrayLiteral)
         node.type ||= node.initializer&.type
         @register.call(node.name, node.type) if node.type
         node
@@ -23,7 +23,7 @@ module RLSL
         @infer.call(node.target)
         reject_matrix_element!(node.target)
         @infer.call(node.value)
-        reject_array!(target_name(node.target), node.value)
+        reject_whole!(target_name(node.target), node.value)
         existing_type = node.target.is_a?(IR::VarRef) ? @lookup.call(node.target.name) : node.target.type
         if existing_type && node.value.type && !compatible_assignment?(existing_type, node.value.type)
           raise SignatureError,
@@ -68,8 +68,12 @@ module RLSL
       end
 
       # Arrays have a fixed size on every target, and most cannot copy them.
-      def reject_array!(name, value)
-        return unless TypeShapes.array?(value&.type)
+      def reject_whole!(name, value)
+        type = value&.type
+        if type == :uniforms || type.is_a?(Array)
+          raise SignatureError, "Cannot assign #{type} to #{name}; #{TypeShapes.misuse_hint(type)}"
+        end
+        return unless TypeShapes.array?(type)
 
         raise SignatureError,
               "Cannot assign an array to #{name}; create it once, outside of a conditional, and assign its elements"

@@ -17,6 +17,7 @@ module RLSL
 
       def infer_var_ref(node)
         node.type ||= @lookup.call(node.name)
+        reject_unknown_global!(node.name) if node.global?
         reject_unknown_constant!(node.name) unless node.type
         node
       end
@@ -33,6 +34,7 @@ module RLSL
       def infer_binary_op(node)
         @infer.call(node.left)
         @infer.call(node.right)
+        reject_operands!(node.operator, [node.left.type, node.right.type])
 
         node.type = Builtins.binary_op_result_type(
           node.operator,
@@ -47,6 +49,7 @@ module RLSL
 
         case node.operator.to_s
         when "-"
+          reject_operands!("-", [node.operand.type])
           node.type = node.operand.type
         when "!"
           node.type = :bool
@@ -103,11 +106,26 @@ module RLSL
 
       private
 
+      def reject_operands!(operator, types)
+        return if %w[&& ||].include?(operator)
+        # GLSL compares whole arrays.
+        return if %w[== !=].include?(operator) && TypeShapes.array?(types.first) && types.uniq.one?
+
+        hint = types.filter_map { |type| TypeShapes.misuse_hint(type) }.first
+        raise SignatureError, "Cannot apply #{operator} to #{types.map { |type| (type || :unknown).to_s }.join(" and ")}; #{hint}" if hint
+      end
+
+      def reject_unknown_global!(name)
+        return if @constants.include?(name)
+
+        raise SignatureError, "Unknown global variable $#{name} (declare a uniform and read it as u.#{name})"
+      end
+
       def reject_unknown_constant!(name)
         return unless name.match?(/\A[A-Z]/)
         return if @constants.include?(name) || name.match?(C_CONSTANT)
 
-        closest = Spelling.closest(name, @constants.to_a + %i[PI TAU])
+        closest = Spelling.closest(name, @constants.grep(/\A[A-Z]/) + %i[PI TAU])
         hint = RubyHints::CONSTANTS[name] || (closest && "did you mean #{closest}?")
         hint ||= "define it in the shader or its helpers, or declare a uniform"
         raise SignatureError, "Unknown constant #{name} (#{hint})"

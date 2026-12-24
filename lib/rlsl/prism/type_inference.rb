@@ -61,7 +61,7 @@ module RLSL
           call_validator: @call_validator,
           helpers: helpers,
           uniforms: uniforms,
-          variables: -> { symbol_table.keys - uniforms.keys }
+          variables: -> { symbol_table.keys - uniforms.keys - [:u] }
         )
         @field_type_resolver = FieldTypeResolver.new(uniforms: @uniforms)
         @collection_type_resolver = CollectionTypeResolver.new(
@@ -97,7 +97,7 @@ module RLSL
         register(:u, :uniforms)
 
         globals.each do |name, type|
-          register(name, type)
+          register(name, type) if type
         end
       end
 

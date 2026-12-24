@@ -102,6 +102,9 @@ module RLSL
         end
 
         def scalar_arithmetic_result_type(op, left_type, right_type)
+          if [left_type, right_type].include?(:bool) && [left_type, right_type].any? { |type| vector_type?(type) || matrix_type?(type) }
+            raise SignatureError, "Cannot apply #{op} to #{left_type} and #{right_type}; write float(...) around the condition"
+          end
           return :float unless scalar_type?(left_type) && scalar_type?(right_type)
           return :float if op.to_s == "/"
           return :int if left_type == :int && right_type == :int

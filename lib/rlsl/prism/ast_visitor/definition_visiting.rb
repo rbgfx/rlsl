@@ -122,6 +122,7 @@ module RLSL
           @inside_helper = true
           body = visit_with_scoped_vars(node.body, params: params)
           @inside_helper = false
+          body = attach_source_location(body || IR::Block.new, node.location)
           IR::FunctionDefinition.new(node.name.to_sym, params, body)
         end
 

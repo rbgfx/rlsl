@@ -59,11 +59,15 @@ module RLSL
 
       def validate_index!(type, index)
         raise SignatureError, "Cannot index #{type}" if type == :bool || Builtins.scalar_type?(type)
-        if index.is_a?(IR::Literal) && index.value.to_i == index.value
-          return unless TypeShapes.array?(type) && type.element_count
-          return if index.value.between?(0, type.element_count - 1)
 
-          raise SignatureError, "Index #{index.value} is outside an array of #{type.element_count} elements"
+        hint = TypeShapes.misuse_hint(type) unless TypeShapes.array?(type)
+        raise SignatureError, "Cannot index #{type}; #{hint}" if hint
+
+        if index.is_a?(IR::Literal) && index.value.to_i == index.value
+          count = TypeShapes.array?(type) ? type.element_count : Builtins::SwizzleRules::VECTOR_SIZES[Builtins.matrix_vector_result(type) || type]
+          return if count.nil? || index.value.between?(0, count - 1)
+
+          raise SignatureError, "Index #{index.value} is outside #{TypeShapes.array?(type) ? "an array of #{count} elements" : "a #{type}"}"
         end
         return if [nil, :int].include?(index.type)
 

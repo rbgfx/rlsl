@@ -34,10 +34,15 @@ module RLSL
 
         visits :visit_var_ref
 
-        def initialize(name, type = nil)
+        def initialize(name, type = nil, global: false)
           super()
           @name = name
           @type = type
+          @global = global
+        end
+
+        def global?
+          @global
         end
       end
 

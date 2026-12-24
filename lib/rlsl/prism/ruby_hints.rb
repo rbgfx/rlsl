@@ -21,7 +21,9 @@ module RLSL
         "begin" => "shaders have no exceptions; test the value with if",
         "lambda" => "define a method in helpers",
         "instance variable write" => "use a local variable",
-        "class variable write" => "use a local variable"
+        "class variable write" => "use a local variable",
+        "global variable operator write" => "use a local variable",
+        "global variable or write" => "use a local variable"
       }.freeze
 
       BLOCKS = {

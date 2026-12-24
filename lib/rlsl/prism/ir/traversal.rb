@@ -4,6 +4,8 @@ module RLSL
   module Prism
     module IR
       module Traversal
+        NO_NODES = [].freeze
+
         module_function
 
         def each(node, &block)
@@ -14,12 +16,14 @@ module RLSL
           until stack.empty?
             current = stack.pop
             yield current
-            stack.concat(child_nodes(current).reverse)
+            child_nodes(current).reverse_each { |child| stack << child }
           end
         end
 
         def child_nodes(node)
           case node
+          when VarRef, Literal, BoolLiteral, Constant
+            return NO_NODES
           when Block
             node.statements
           when VarDecl
