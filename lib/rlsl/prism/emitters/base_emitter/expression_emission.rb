@@ -42,7 +42,8 @@ module RLSL
             operand = emit(node.operand)
             operand = "(#{operand})" if node.operand.is_a?(IR::BinaryOp) ||
                                         node.operand.is_a?(IR::Ternary) ||
-                                        node.operand.is_a?(IR::UnaryOp)
+                                        node.operand.is_a?(IR::UnaryOp) ||
+                                        operand.start_with?("-")
             "#{node.operator}#{operand}"
           end
 

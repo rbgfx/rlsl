@@ -168,6 +168,15 @@ class SyntaxTest < Test::Unit::TestCase
     assert_include build_shader(source).build_glsl_shader, "int a = ((n - 8) - (n - 8) / 3 * 3);"
   end
 
+  test "negating a negative number is valid on every target" do
+    fragment = "x = --0.25\ni = 1 - --2\nvec3(x, -(-0.5), float(i + 2))"
+    assert_shader_color([0.25, 0.5, 1.0], fragment)
+    %i[build_glsl_shader build_wgsl_shader build_metal_shader].each do |target|
+      shader = build_shader(fragment).public_send(target)
+      assert_not_include shader.respond_to?(:msl_source) ? shader.msl_source : shader, "--"
+    end
+  end
+
   test "powers bind tighter than negation and multiplication" do
     assert_shader_color([0.75, 0.5, 0.125], <<~RUBY)
       a = -u.time ** 2 + 1.0

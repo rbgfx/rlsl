@@ -8,6 +8,7 @@
 - Fixed: a multiple assignment may set variables for the first time in every branch of a conditional.
 - Fixed: more mistakes are reported with their line instead of by the C, GLSL, WGSL, or Metal compiler: an unknown `$global`, vectors of different sizes in `dot`, `distance`, `reflect`, and `refract`, calculating with arrays, conditions, textures, or `u` itself, a literal index outside of a vector or matrix, and helpers that are empty, defined twice, or call themselves.
 - Fixed: a variable may have the name of a texture that the shader reads, as in `photo = texture(u.photo, uv)`, on GLSL, WGSL, and MSL, and the name of any uniform when a conditional sets it.
+- Fixed: negating a negative number, as in `x - --0.5`, no longer generates a decrement that C, GLSL, WGSL, and MSL reject.
 
 ## 1.1.0 - 2026-12-24
 
