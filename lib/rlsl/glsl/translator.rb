@@ -34,6 +34,7 @@ module RLSL
           // Output
           layout(rgba8, binding = 0) uniform writeonly image2D outputImage;
 
+          #{Noise.code_for(:glsl, helpers, fragment)}
           #{helpers}
 
           vec3 shader_fragment(vec2 frag_coord, vec2 resolution) {

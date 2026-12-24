@@ -12,7 +12,7 @@ class RubyMistakesTest < Test::Unit::TestCase
     "x = 1.0\nputs x\nvec3(x)" =>
       [3, "Unknown shader function puts (return the value as a color to look at it, as in vec3(x))"],
     "vec3(rand)" =>
-      [2, "Unknown shader function rand (compute noise from the position, as in fract(sin(dot(frag_coord, vec2(12.9898, 78.233))) * 43758.5453))"],
+      [2, "Unknown shader function rand (write noise(frag_coord) for a random value in each pixel)"],
     "a = [1.0, 2.0].map { |x| x * 2.0 }\nvec3(a[0])" =>
       [2, "Blocks are only supported for Integer#times, each, Array#each_with_index, and loop; assign the elements of an array in a loop, as in a.length.times { |i| a[i] *= 2.0 }"],
     "a = [1.0, 2.0]\nvec3(a.sum)" =>

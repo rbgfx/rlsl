@@ -31,6 +31,7 @@ module RLSL
         def emit_func_call(node)
           return node.array_length.to_s if node.array_length
           return emit(leading_components(node)) if truncating_constructor?(node)
+          return emit_noise(node.args.first) if node.name.to_sym == :noise
 
           resolved_call = emit_profile_call(node)
           return resolved_call if resolved_call
@@ -149,6 +150,12 @@ module RLSL
           return unless profile.texture_functions.key?(name)
 
           emit_named_call(profile.texture_functions[name], node.args, expected_types: node.expected_arg_types)
+        end
+
+        def emit_noise(point)
+          return emit_named_call("rlsl_noise_#{point.type}", [point]) if Builtins.vector_type?(point.type)
+
+          "rlsl_noise_vec2(#{profile.vector_constructors.fetch(:vec2)}(#{emit_float_operand(point)}, 0.0))"
         end
 
         def emit_named_call(name, args, receiver: nil, expected_types: [])

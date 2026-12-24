@@ -359,6 +359,7 @@ RLSL supports common shader functions:
 
 - Math: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `pow`, `exp`, `log`, `exp2`, `log2`, `inversesqrt`, `sinh`, `cosh`, `tanh`, `radians`, `degrees`, `abs`, `sign`, `floor`, `ceil`, `round`, `trunc`, `fract`, `mod`
 - Range: `min`, `max`, `clamp`, `saturate`, `mix`, `step`, `smoothstep`
+- Noise: `noise` (see [Noise](#noise))
 - Vector: `normalize`, `length`, `distance`, `dot`, `cross`, `reflect`, `refract`
 - Matrix: `mat2`, `mat3`, `mat4`, `transpose`, `determinant`, `inverse`
 
@@ -380,6 +381,26 @@ Ruby's spelling works too: `Math.sqrt(x)` is `sqrt(x)`, and `[a, b, c].min` and 
 `int(x)` and `x.to_i` drop the fraction, and `float(i)` and `i.to_f` make a float. Both also accept a `bool`, as in `float(x > 0.5)`. Integers next to floats and in float arguments are converted for you.
 
 A matrix takes one scalar for its diagonal, all of its elements by column, or its column vectors. Matrices support `+`, `-`, and `*` with matrices, `*` with vectors, and `*` and `/` with scalars.
+
+### Noise
+
+`noise(p)` gives smooth random values from 0 to 1 for a position, which is a `vec2`, a `vec3`, or a float. The values change once per unit, so multiply the position for finer noise. Add up several sizes for clouds, and use the time as the third coordinate to let them change:
+
+```ruby
+fragment do |frag_coord, resolution, u|
+  p = frag_coord / resolution.y * 4.0
+  clouds = 0.0
+  strength = 0.5
+  5.times do
+    clouds += strength * noise(vec3(p, u.time * 0.2))
+    p = p * 2.0 + 17.0
+    strength *= 0.5
+  end
+  mix(vec3(0.2, 0.45, 0.85), vec3(1.0), smoothstep(0.3, 0.8, clouds))
+end
+```
+
+Whole numbers give an unrelated random value for each cell: `noise(frag_coord)` is grain, and `noise(floor(p))` colors tiles. The values are the same on every target. If a shader declares its own `noise` in `functions`, it uses that one.
 
 ## Constants
 

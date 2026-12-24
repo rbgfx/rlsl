@@ -39,7 +39,7 @@ module RLSL
       METHODS = {
         puts: PRINT, p: PRINT, pp: PRINT, print: PRINT, printf: PRINT,
         to_s: PRINT, inspect: PRINT,
-        rand: "compute noise from the position, as in fract(sin(dot(frag_coord, vec2(12.9898, 78.233))) * 43758.5453)",
+        rand: "write noise(frag_coord) for a random value in each pixel",
         raise: "shaders have no exceptions; return a color such as vec3(1.0, 0.0, 1.0)",
         sum: BLOCKS[:sum],
         push: "arrays have a fixed size; create one with Array.new(4, 0.0) and assign its elements",

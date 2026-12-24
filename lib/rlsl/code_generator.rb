@@ -40,6 +40,7 @@ module RLSL
         #{MathPrelude.code}
         #{MatrixPrelude.code_for(custom_helpers, @context.fragment_code)}
         #{TexturePrelude.code if @context.textures?}
+        #{Noise.code_for(:c, custom_helpers, @context.fragment_code)}
         #{UniformStructGenerator.new(@context).generate}
         #{custom_helpers}
         #{ShaderFunctionGenerator.new(@context).generate}

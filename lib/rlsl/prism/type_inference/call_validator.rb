@@ -41,7 +41,7 @@ module RLSL
           next if compatible_argument_type?(expected_type, actual_type)
 
           raise SignatureError,
-                "Invalid argument #{index + 1} for #{name}: expected #{expected_type}, got #{actual_type || :unknown}"
+                "Invalid argument #{index + 1} for #{name}: expected #{Array(expected_type).join(' or ')}, got #{actual_type || :unknown}"
         end
       end
 
@@ -67,6 +67,7 @@ module RLSL
       end
 
       def compatible_argument_type?(expected_type, actual_type)
+        return expected_type.any? { |type| compatible_argument_type?(type, actual_type) } if expected_type.is_a?(Array)
         return true if expected_type == :any
         return true if expected_type == actual_type
         return true if expected_type == :float && actual_type == :int

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: `noise(p)` gives smooth random values for a `vec2`, `vec3`, or float, the same on every target. A `noise` declared in `functions` still takes precedence.
 - Added: `textureSize(u.photo)` gives the width and height of a texture as a `vec2` on every target.
 - Changed: errors for Ruby that shaders cannot run say what to write instead, for example for strings, `puts`, `rand`, `map`, `Vector`, lambdas, a missing return value, and integers that become floats.
 - Fixed: an unknown constant, a variable that is not set on every path, and splitting a vector as in `x, y = frag_coord` are reported with their line instead of as a C compiler error or as invalid shader source.

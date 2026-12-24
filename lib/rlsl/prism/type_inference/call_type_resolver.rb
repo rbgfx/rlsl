@@ -14,8 +14,9 @@ module RLSL
       def resolve(node)
         name = node.name.to_sym
         custom_function = @custom_functions[name]
-        sig = Builtins.function_signature(name)
-        return resolve_builtin(node, sig) if sig && !(custom_function && @helpers.key?(name))
+        # Ruby parses the name of an unknown variable as a call without arguments.
+        sig = Builtins.function_signature(name) unless node.args.empty? && node.receiver.nil? && @uniforms.key?(name)
+        return resolve_builtin(node, sig) if sig && !(custom_function && (sig[:replaceable] || @helpers.key?(name)))
         return resolve_custom(node, custom_function) if custom_function
 
         raise SignatureError, "Unknown shader function #{name}#{unknown_name_hint(name, node.args)}"
@@ -23,7 +24,6 @@ module RLSL
 
       private
 
-      # Ruby parses the name of an unknown variable as a call without arguments.
       def unknown_name_hint(name, args)
         return " (did you mean u.#{name}?)" if args.empty? && @uniforms.key?(name)
         # A lone p is more likely a missing variable than a print.
