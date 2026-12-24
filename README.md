@@ -215,7 +215,20 @@ Uniform names must be ASCII identifiers and may not use the RLSL-reserved names 
 
 ### Texture Resources
 
-Declare a texture with a `sampler2D` uniform, and read it with `texture`, `texture2D`, or `textureLod` in Ruby shader code. On the GPU targets, textures are not fields in the uniform buffer:
+Declare a texture with a `sampler2D` uniform, and read it with `texture`, `texture2D`, or `textureLod` in Ruby shader code. `textureSize(u.photo)` gives its width and height as a `vec2`, for example to read the neighbor of a pixel or to keep the proportions of the image:
+
+```ruby
+fragment do |frag_coord, resolution, u|
+  size = textureSize(u.photo)
+  scale = min(resolution.x / size.x, resolution.y / size.y)
+  uv = (frag_coord + 0.5 - resolution * 0.5) / (size * scale) + 0.5
+  inside = uv == clamp(uv, 0.0, 1.0)
+  edge = texture(u.photo, uv + vec2(1.0 / size.x, 0.0)).rgb - texture(u.photo, uv).rgb
+  inside ? abs(edge) : vec3(0.0)
+end
+```
+
+On the GPU targets, textures are not fields in the uniform buffer:
 
 - GLSL reserves binding 0 for output and binding 1 for the uniform block; textures begin at binding 2.
 - WGSL uses group 0 bindings 0 and 1 for the uniform buffer and output. Each texture/sampler pair then uses bindings 2/3, 4/5, and so on.

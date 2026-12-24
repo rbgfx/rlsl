@@ -24,6 +24,7 @@ module RLSL
                           mix_v4(rlsl_texel(image, column, row + 1), rlsl_texel(image, column + 1, row + 1), x - (float)column),
                           y - (float)row);
           }
+          static inline vec2 rlsl_texture_size(sampler2D image) { return vec2_new((float)image.width, (float)image.height); }
           static inline vec4 rlsl_texture_lod(sampler2D image, vec2 uv, float lod) { (void)lod; return rlsl_texture(image, uv); }
         C
       end

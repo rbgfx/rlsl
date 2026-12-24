@@ -86,7 +86,8 @@ module RLSL
 
           texture2D: { args: %i[sampler2D vec2], returns: :vec4 },
           texture: { args: %i[sampler2D vec2], returns: :vec4 },
-          textureLod: { args: %i[sampler2D vec2 float], returns: :vec4 }
+          textureLod: { args: %i[sampler2D vec2 float], returns: :vec4 },
+          textureSize: { args: [:sampler2D], returns: :vec2 }
         }.freeze
 
         module_function

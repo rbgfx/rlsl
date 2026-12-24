@@ -71,6 +71,16 @@ class UniformValuesTest < Test::Unit::TestCase
     assert_gpu_targets_compile(builder)
   end
 
+  test "textureSize gives the width and height of a texture" do
+    builder = texture_shader("size = textureSize(u.image)\nvec3(size / 8.0, half_width(u.image))") do
+      functions { define :half_width, returns: :float, params: { map: :sampler2D } }
+      helpers_source("def half_width(map)\n  textureSize(map).x / 16.0 + textureSize(u.image).y * 0.0\nend")
+    end
+
+    assert_equal [127, 63, 63], render(builder, image: Image.new(4, 2, "\xFF".b * 32), x: 0.0, y: 0.0)
+    assert_gpu_targets_compile(builder)
+  end
+
   test "images whose size does not match their bytes are rejected" do
     builder = texture_shader("texture(u.image, vec2(u.x, u.y)).xyz")
 

@@ -235,6 +235,7 @@ module RLSL
         end
 
         def emit_texture_call(name, node)
+          return "vec2<f32>(textureDimensions(#{emit(node.args[0])}))" if name == :textureSize
           return unless profile.texture_functions.key?(name) && node.args.length >= 2
 
           texture = emit(node.args[0])

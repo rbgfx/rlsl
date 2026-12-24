@@ -80,6 +80,10 @@ module RLSL
         end
 
         def emit_texture_call(name, node)
+          if name == :textureSize
+            texture = emit(node.args[0])
+            return "float2(#{texture}.get_width(), #{texture}.get_height())"
+          end
           return unless profile.texture_functions.key?(name) && node.args.length >= 2
 
           texture = emit(node.args[0])

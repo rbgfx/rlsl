@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: `textureSize(u.photo)` gives the width and height of a texture as a `vec2` on every target.
 - Changed: errors for Ruby that shaders cannot run say what to write instead, for example for strings, `puts`, `rand`, `map`, `Vector`, lambdas, a missing return value, and integers that become floats.
 - Fixed: an unknown constant, a variable that is not set on every path, and splitting a vector as in `x, y = frag_coord` are reported with their line instead of as a C compiler error or as invalid shader source.
 - Fixed: GLSL and WGSL report a number used as a condition, as in `if u.time`, instead of generating invalid source. C and MSL still accept it, where 0 is false.

@@ -30,7 +30,8 @@ module RLSL
           texture_functions: {
             texture2D: "rlsl_texture",
             texture: "rlsl_texture",
-            textureLod: "rlsl_texture_lod"
+            textureLod: "rlsl_texture_lod",
+            textureSize: "rlsl_texture_size"
           },
           math_functions: {
             sin: "sinf",
