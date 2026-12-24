@@ -339,7 +339,7 @@ class IssueRegressionsTest < Test::Unit::TestCase
 
     assert_include code, "RSTRING_LEN(rb_buffer) < required_bytes"
     assert_include code, "SIZE_MAX / width_size"
-    assert_include code, "RARRAY_LEN(rb_offset) != 2"
+    assert_include code, "RARRAY_LEN(rb_uniform_offset) != 2"
     assert_include code, "rb_thread_call_without_gvl"
   end
 

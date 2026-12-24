@@ -81,9 +81,9 @@ class CodeGeneratorTest < Test::Unit::TestCase
     gen = RLSL::CodeGenerator.new(:test, uniforms, nil, -> { "" })
     code = gen.generate
 
-    assert code.include?("Check_Type(rb_pos, T_ARRAY)")
-    assert code.include?("rb_ary_entry(rb_pos, 0)")
-    assert code.include?("rb_ary_entry(rb_pos, 1)")
+    assert code.include?("Check_Type(rb_uniform_pos, T_ARRAY)")
+    assert code.include?("rb_ary_entry(rb_uniform_pos, 0)")
+    assert code.include?("rb_ary_entry(rb_uniform_pos, 1)")
   end
 
   test "generates vec3 uniform parsing" do
@@ -91,10 +91,10 @@ class CodeGeneratorTest < Test::Unit::TestCase
     gen = RLSL::CodeGenerator.new(:test, uniforms, nil, -> { "" })
     code = gen.generate
 
-    assert code.include?("Check_Type(rb_color, T_ARRAY)")
-    assert code.include?("rb_ary_entry(rb_color, 0)")
-    assert code.include?("rb_ary_entry(rb_color, 1)")
-    assert code.include?("rb_ary_entry(rb_color, 2)")
+    assert code.include?("Check_Type(rb_uniform_color, T_ARRAY)")
+    assert code.include?("rb_ary_entry(rb_uniform_color, 0)")
+    assert code.include?("rb_ary_entry(rb_uniform_color, 1)")
+    assert code.include?("rb_ary_entry(rb_uniform_color, 2)")
   end
 
   test "generates float uniform parsing" do
@@ -102,7 +102,7 @@ class CodeGeneratorTest < Test::Unit::TestCase
     gen = RLSL::CodeGenerator.new(:test, uniforms, nil, -> { "" })
     code = gen.generate
 
-    assert code.include?("uniforms.time = (float)NUM2DBL(rb_time);")
+    assert code.include?("uniforms.time = (float)NUM2DBL(rb_uniform_time);")
   end
 
   test "generates int uniform parsing" do
@@ -110,7 +110,7 @@ class CodeGeneratorTest < Test::Unit::TestCase
     gen = RLSL::CodeGenerator.new(:test, uniforms, nil, -> { "" })
     code = gen.generate
 
-    assert code.include?("uniforms.frame = NUM2INT(rb_frame);")
+    assert code.include?("uniforms.frame = NUM2INT(rb_uniform_frame);")
   end
 
   test "generates bool uniform parsing" do
@@ -118,7 +118,7 @@ class CodeGeneratorTest < Test::Unit::TestCase
     gen = RLSL::CodeGenerator.new(:test, uniforms, nil, -> { "" })
     code = gen.generate
 
-    assert code.include?("uniforms.enabled = RTEST(rb_enabled) ? 1 : 0;")
+    assert code.include?("uniforms.enabled = RTEST(rb_uniform_enabled) ? 1 : 0;")
   end
 
   test "generates Apple-specific parallel dispatch" do

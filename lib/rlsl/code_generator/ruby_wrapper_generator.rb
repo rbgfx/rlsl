@@ -167,11 +167,11 @@ module RLSL
       def generate_uniform_assignment(uniform_name, spec)
         case spec.wrapper_kind
         when :float
-          "  uniforms.#{uniform_name} = (float)NUM2DBL(rb_#{uniform_name});"
+          "  uniforms.#{uniform_name} = (float)NUM2DBL(rb_uniform_#{uniform_name});"
         when :int
-          "  uniforms.#{uniform_name} = NUM2INT(rb_#{uniform_name});"
+          "  uniforms.#{uniform_name} = NUM2INT(rb_uniform_#{uniform_name});"
         when :bool
-          "  uniforms.#{uniform_name} = RTEST(rb_#{uniform_name}) ? 1 : 0;"
+          "  uniforms.#{uniform_name} = RTEST(rb_uniform_#{uniform_name}) ? 1 : 0;"
         when :vector
           generate_vector_uniform_assignment(uniform_name, spec.vector_size)
         when :matrix
@@ -185,7 +185,7 @@ module RLSL
 
       def texture_guards
         @context.uniform_entries.filter_map do |uniform_name, spec|
-          "RB_GC_GUARD(rb_#{uniform_name}_bytes);" if spec.wrapper_kind == :texture
+          "RB_GC_GUARD(rb_bytes_#{uniform_name});" if spec.wrapper_kind == :texture
         end.join("\n")
       end
 
@@ -193,7 +193,7 @@ module RLSL
         <<~C.strip
           #{array_length_check(uniform_name, element_count, "elements")}
           for (int i = 0; i < #{element_count}; i++) {
-            uniforms.#{uniform_name}.m[i] = (float)NUM2DBL(rb_ary_entry(rb_#{uniform_name}, i));
+            uniforms.#{uniform_name}.m[i] = (float)NUM2DBL(rb_ary_entry(rb_uniform_#{uniform_name}, i));
           }
         C
       end
@@ -203,19 +203,19 @@ module RLSL
       def generate_texture_uniform_assignment(uniform_name)
         <<~C.strip
           #{array_length_check(uniform_name, 3, "elements")}
-          VALUE rb_#{uniform_name}_bytes = rb_ary_entry(rb_#{uniform_name}, 2);
-          Check_Type(rb_#{uniform_name}_bytes, T_STRING);
-          rb_#{uniform_name}_bytes = rb_str_new_frozen(rb_#{uniform_name}_bytes);
-          uniforms.#{uniform_name}.width = NUM2INT(rb_ary_entry(rb_#{uniform_name}, 0));
-          uniforms.#{uniform_name}.height = NUM2INT(rb_ary_entry(rb_#{uniform_name}, 1));
-          uniforms.#{uniform_name}.data = RSTRING_PTR(rb_#{uniform_name}_bytes);
+          VALUE rb_bytes_#{uniform_name} = rb_ary_entry(rb_uniform_#{uniform_name}, 2);
+          Check_Type(rb_bytes_#{uniform_name}, T_STRING);
+          rb_bytes_#{uniform_name} = rb_str_new_frozen(rb_bytes_#{uniform_name});
+          uniforms.#{uniform_name}.width = NUM2INT(rb_ary_entry(rb_uniform_#{uniform_name}, 0));
+          uniforms.#{uniform_name}.height = NUM2INT(rb_ary_entry(rb_uniform_#{uniform_name}, 1));
+          uniforms.#{uniform_name}.data = RSTRING_PTR(rb_bytes_#{uniform_name});
         C
       end
 
       def array_length_check(uniform_name, length, unit)
         <<~C.strip
-          Check_Type(rb_#{uniform_name}, T_ARRAY);
-          if (RARRAY_LEN(rb_#{uniform_name}) != #{length}) {
+          Check_Type(rb_uniform_#{uniform_name}, T_ARRAY);
+          if (RARRAY_LEN(rb_uniform_#{uniform_name}) != #{length}) {
             rb_raise(rb_eArgError, "uniform #{uniform_name} must contain exactly #{length} #{unit}");
           }
         C
@@ -224,7 +224,7 @@ module RLSL
       def generate_vector_uniform_assignment(uniform_name, vector_size)
         constructor = VECTOR_CONSTRUCTORS.fetch(vector_size)
         components = (0...vector_size).map do |index|
-          "    (float)NUM2DBL(rb_ary_entry(rb_#{uniform_name}, #{index}))"
+          "    (float)NUM2DBL(rb_ary_entry(rb_uniform_#{uniform_name}, #{index}))"
         end
 
         <<~C.strip

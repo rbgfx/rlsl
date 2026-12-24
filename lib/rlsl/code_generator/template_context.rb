@@ -41,7 +41,7 @@ module RLSL
 
       def uniform_arguments
         uniform_entries.each_with_index.map do |(uniform_name, _spec), index|
-          "VALUE rb_#{uniform_name} = argv[#{index + 3}];"
+          "VALUE rb_uniform_#{uniform_name} = argv[#{index + 3}];"
         end.join("\n")
       end
     end
