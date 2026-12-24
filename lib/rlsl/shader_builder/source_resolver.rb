@@ -69,7 +69,10 @@ module RLSL
       end
 
       def helper_globals
-        ruby_helpers? && @definition.helpers_block ? extract_global_types(helpers_compilation.ir) : {}
+        return {} unless @definition.helpers_block
+        return extract_global_types(helpers_compilation.ir) if ruby_helpers?
+
+        @definition.helpers_block.call.to_s.scan(/\b[A-Z]\w*/).to_h { |name| [name.to_sym, nil] }
       end
 
       def helper_origins
@@ -103,7 +106,6 @@ module RLSL
 
         ir.statements.each_with_object({}) do |statement, globals|
           next unless statement.is_a?(Prism::IR::GlobalDecl)
-          next unless statement.type
 
           globals[statement.name] = statement.type
         end

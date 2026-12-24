@@ -9,7 +9,7 @@ class PrismASTVisitorEdgeCasesTest < Test::Unit::TestCase
       for j in 0..5
         x = j
       end
-      return x
+      return 1.0
     RUBY
     ir = visitor.parse(source)
     for_loop = ir.statements.first

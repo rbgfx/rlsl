@@ -59,6 +59,10 @@ module RLSL
           name = node.name.to_sym
           emitted_name = fragment_parameter_reference?(name) ? emitted_parameter_name(name) : name
           type = infer_param_type(name) if fragment_parameter_reference?(name)
+          unless known_variable?(name)
+            raise UnsupportedSyntaxError, "#{name} may have no value here; assign it before the condition or loop that sets it"
+          end
+
           IR::VarRef.new(emitted_name, type)
         end
 
@@ -98,7 +102,7 @@ module RLSL
           receiver = visit(node)
           return receiver if receiver.is_a?(IR::VarRef) && receiver.type != :uniforms && known_variable?(node.name)
 
-          raise UnsupportedSyntaxError, "Only components and elements of local variables can be assigned"
+          raise UnsupportedSyntaxError, "Only components and elements of local variables can be assigned; copy the value to a variable first"
         end
 
         def component_target(receiver_node, component)

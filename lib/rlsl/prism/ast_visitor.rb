@@ -6,6 +6,7 @@ require "set"
 require_relative "node_traversal"
 require_relative "errors"
 require_relative "parameter_list"
+require_relative "ruby_hints"
 require_relative "ast_visitor/visitor_registry"
 require_relative "ast_visitor/scope_context"
 require_relative "ast_visitor/expression_visiting"
@@ -102,8 +103,9 @@ module RLSL
 
       def unsupported_syntax_message(node)
         syntax = node.class.name[/(\w+)Node\z/, 1].gsub(/(?<=[a-z])(?=[A-Z])/, " ").downcase
-        hint = "; declare a uniform to pass a value" if syntax.end_with?(" variable read")
-        "Unsupported syntax in a shader: #{syntax}#{hint}"
+        hint = RubyHints::SYNTAX[syntax]
+        hint = "declare a uniform to pass a value" if syntax.end_with?(" variable read")
+        ["Unsupported syntax in a shader: #{syntax}", hint].compact.join("; ")
       end
 
       def transparent_node?(node)

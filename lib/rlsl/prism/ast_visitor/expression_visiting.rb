@@ -61,6 +61,10 @@ module RLSL
           return visit_attribute_write(node) if node.attribute_write?
           return visit_array_new(node) if node.name == :new && node.receiver.is_a?(::Prism::ConstantReadNode) && node.receiver.name == :Array
 
+          if node.name == :new && node.receiver
+            raise UnsupportedSyntaxError, "Shaders have no objects; #{RubyHints::CONSTRUCTOR}"
+          end
+
           visit_plain_call(node)
         end
 

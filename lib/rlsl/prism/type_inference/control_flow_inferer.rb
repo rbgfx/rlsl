@@ -50,7 +50,8 @@ module RLSL
         @infer.call(node.range_end)
         unless node.range_start.type == :int && node.range_end.type == :int
           raise SignatureError,
-                "Loop bounds must be integers, got #{node.range_start.type.inspect} and #{node.range_end.type.inspect}"
+                "Loop bounds must be integers, got #{node.range_start.type.inspect} and #{node.range_end.type.inspect}; " \
+                "write int(...) around them, also after a division"
         end
 
         @infer_in_scope.call(node.variable => :int) do
@@ -87,7 +88,8 @@ module RLSL
           next if compatible_return?(return_type, expression)
 
           raise SignatureError.new(
-            "#{context} returns #{return_type_of(expression).inspect}, expected #{return_type.inspect}"
+            "#{context} returns #{return_type_of(expression).inspect}, expected #{return_type.inspect}" \
+            "#{color_hint(return_type_of(expression)) if return_type == :vec3}"
           ).with_source_location(expression.location)
         end
       end
@@ -119,6 +121,14 @@ module RLSL
           []
         else
           node.type ? [node] : []
+        end
+      end
+
+      def color_hint(type)
+        case type
+        when :float, :int then "; write vec3(value) for a gray"
+        when :vec4 then "; add .rgb"
+        when Array then "; write vec3(red, green, blue)" if type.length == 3
         end
       end
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Changed: errors for Ruby that shaders cannot run say what to write instead, for example for strings, `puts`, `rand`, `map`, `Vector`, lambdas, a missing return value, and integers that become floats.
+- Fixed: an unknown constant, a variable that is not set on every path, and splitting a vector as in `x, y = frag_coord` are reported with their line instead of as a C compiler error or as invalid shader source.
+- Fixed: GLSL and WGSL report a number used as a condition, as in `if u.time`, instead of generating invalid source. C and MSL still accept it, where 0 is false.
+- Fixed: a multiple assignment may set variables for the first time in every branch of a conditional.
+
 ## 1.1.0 - 2026-12-24
 
 - Fixed: cached native shaders are rebuilt after switching Ruby versions instead of failing with an incompatible library error.

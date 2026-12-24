@@ -36,6 +36,11 @@ module RLSL
           validate_builtin!(node)
         when IR::BinaryOp
           validate_matrix_operation!(node) unless target == :glsl
+          [node.left, node.right].each { |operand| validate_condition!(operand) } if %w[&& ||].include?(node.operator)
+        when IR::UnaryOp
+          validate_condition!(node.operand) if node.operator == "!"
+        when IR::IfStatement, IR::Ternary, IR::WhileLoop
+          validate_condition!(node.condition)
         when IR::FunctionDefinition
           validate_type!(node.return_type, context: "function #{node.name} return")
           node.param_types.each_value do |type|
@@ -44,6 +49,16 @@ module RLSL
         when IR::GlobalDecl
           validate_type!(node.element_type, context: "global #{node.name} element")
         end
+      end
+
+      # C and MSL accept numbers, where 0 is false.
+      def validate_condition!(condition)
+        type = condition.type
+        return if type.nil? || type == :bool
+        return if %i[c msl].include?(target) && Builtins.scalar_type?(type)
+
+        raise TargetCapabilityError.new("A condition must be true or false, got #{type}; compare it, as in x > 0.0")
+                                   .with_source_location(condition.location)
       end
 
       def validate_builtin!(node)

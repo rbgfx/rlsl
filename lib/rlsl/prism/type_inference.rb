@@ -53,6 +53,7 @@ module RLSL
         @uniforms = uniforms
         @custom_functions = custom_functions
         @globals = globals
+        @constants = globals.keys.to_set
         @inferer_registry = InfererRegistry.new
         @call_validator = CallValidator.new
         @call_type_resolver = CallTypeResolver.new(
@@ -71,6 +72,7 @@ module RLSL
         @expression_inferer = ExpressionInferer.new(
           infer: method(:infer),
           lookup: method(:lookup),
+          constants: @constants,
           call_type_resolver: @call_type_resolver,
           field_type_resolver: @field_type_resolver,
           collection_type_resolver: @collection_type_resolver
@@ -79,6 +81,7 @@ module RLSL
           infer: method(:infer),
           lookup: method(:lookup),
           register: method(:register),
+          constants: @constants,
           collection_type_resolver: @collection_type_resolver
         )
         @control_flow_inferer = ControlFlowInferer.new(

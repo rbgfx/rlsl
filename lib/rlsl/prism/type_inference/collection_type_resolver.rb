@@ -49,8 +49,10 @@ module RLSL
         return assign_tuple_targets(node, value_type.types) if value_type.is_a?(IR::TupleType)
         return assign_array_targets(node, TypeShapes.element_type(value_type)) if TypeShapes.array?(value_type)
         return assign_custom_targets(node, @custom_functions[node.value.name]) if custom_multi_return?(node.value)
+        return unless value_type
 
-        nil
+        raise SignatureError,
+              "Cannot split #{value_type} into #{node.targets.length} variables; assign its components, as in x, y = p.x, p.y"
       end
 
       private
@@ -65,7 +67,7 @@ module RLSL
         end
         return if [nil, :int].include?(index.type)
 
-        raise SignatureError, "Index must be an integer, got #{index.type}"
+        raise SignatureError, "Index must be an integer, got #{index.type}; write int(...) around it, also after a division"
       end
 
       def assign_tuple_targets(node, types)
@@ -91,8 +93,8 @@ module RLSL
       end
 
       def assign_target(node, target, index, type)
-        unless node.declarations[index]
-          existing_type = @type_environment.lookup(target.name)
+        existing_type = @type_environment.lookup(target.name) unless node.declarations[index]
+        if existing_type
           unless compatible_assignment?(existing_type, type)
             raise SignatureError, "Cannot assign #{type} to #{target.name} (#{existing_type})"
           end

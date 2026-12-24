@@ -3,10 +3,11 @@
 module RLSL
   module Prism
     class DefinitionInferer
-      def initialize(infer:, lookup:, register:, collection_type_resolver:)
+      def initialize(infer:, lookup:, register:, constants:, collection_type_resolver:)
         @infer = infer
         @lookup = lookup
         @register = register
+        @constants = constants
         @collection_type_resolver = collection_type_resolver
       end
 
@@ -26,7 +27,8 @@ module RLSL
         existing_type = node.target.is_a?(IR::VarRef) ? @lookup.call(node.target.name) : node.target.type
         if existing_type && node.value.type && !compatible_assignment?(existing_type, node.value.type)
           raise SignatureError,
-                "Cannot assign #{node.value.type} to #{target_name(node.target)} (#{existing_type})"
+                "Cannot assign #{node.value.type} to #{target_name(node.target)} (#{existing_type})" \
+                "#{float_hint(node.target) if [existing_type, node.value.type] == %i[int float]}"
         end
 
         node.target.type ||= node.value.type
@@ -39,6 +41,7 @@ module RLSL
         @infer.call(node.initializer) if node.initializer
         node.type ||= @collection_type_resolver.resolve_global_decl(node)
         @register.call(node.name, node.type) if node.type
+        @constants << node.name
         node
       end
 
@@ -58,6 +61,10 @@ module RLSL
 
           raise SignatureError, "Cannot assign to an element of #{target_name(target)} (#{target.type}); build a new matrix"
         end
+      end
+
+      def float_hint(target)
+        "; start it as a float, as in #{target.name} = 0.0" if target.is_a?(IR::VarRef)
       end
 
       # Arrays have a fixed size on every target, and most cannot copy them.

@@ -6,7 +6,6 @@ module RLSL
       module ControlFlowVisiting
         VISITORS = {}.tap do |visitors|
           visitors[::Prism::BlockNode] = :visit_block if defined?(::Prism::BlockNode)
-          visitors[::Prism::LambdaNode] = :visit_lambda if defined?(::Prism::LambdaNode)
           visitors[::Prism::IfNode] = :visit_if if defined?(::Prism::IfNode)
           visitors[::Prism::ElseNode] = :visit_else if defined?(::Prism::ElseNode)
           visitors[::Prism::UnlessNode] = :visit_unless if defined?(::Prism::UnlessNode)
@@ -23,10 +22,6 @@ module RLSL
 
         def visit_block(node)
           visit_with_scoped_vars(node.body, params: extract_block_params(node))
-        end
-
-        def visit_lambda(node)
-          visit_block(node)
         end
 
         def visit_if(node)
@@ -121,8 +116,8 @@ module RLSL
           end
           return visit_array_loop(node) if %i[each each_with_index].include?(node.name) && node.receiver
           unless times_loop?(node)
-            raise UnsupportedSyntaxError,
-                  "Blocks are only supported for Integer#times, each, Array#each_with_index, and loop"
+            supported = "Blocks are only supported for Integer#times, each, Array#each_with_index, and loop"
+            raise UnsupportedSyntaxError, [supported, RubyHints::BLOCKS[node.name]].compact.join("; ")
           end
 
           count = visit(node.receiver)

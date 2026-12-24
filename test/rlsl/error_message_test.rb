@@ -31,7 +31,7 @@ class ErrorMessageTest < Test::Unit::TestCase
   test "unsupported syntax is named as Ruby calls it" do
     {
       "vec3(@gain)" => "Unsupported syntax in a shader: instance variable read; declare a uniform to pass a value at (shader source):2:6",
-      "color = { red: 1.0 }\nvec3(1.0)" => "Unsupported syntax in a shader: hash at (shader source):2:9"
+      "color = { red: 1.0 }\nvec3(1.0)" => "Unsupported syntax in a shader: hash; use a variable for each value at (shader source):2:9"
     }.each { |source, message| assert_shader_error(message, source) }
   end
 

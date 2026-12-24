@@ -48,7 +48,7 @@ module RLSL
         return if returns_value_on_all_paths?(node, tuple_return: tuple_return)
 
         raise ReturnFlowError.new(
-          "#{context} does not return a value on every path"
+          "#{context} does not return a value on every path; end it and each branch with #{context == "shader fragment" ? "a vec3" : "a value"}"
         ).with_source_location(node.location)
       end
 

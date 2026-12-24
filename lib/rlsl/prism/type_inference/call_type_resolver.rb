@@ -26,6 +26,8 @@ module RLSL
       # Ruby parses the name of an unknown variable as a call without arguments.
       def unknown_name_hint(name, args)
         return " (did you mean u.#{name}?)" if args.empty? && @uniforms.key?(name)
+        # A lone p is more likely a missing variable than a print.
+        return " (#{RubyHints::METHODS[name]})" if RubyHints::METHODS.key?(name) && !(name == :p && args.empty?)
 
         others = args.empty? ? @variables.call : Builtins::FUNCTIONS.keys
         closest = Spelling.closest(name, @custom_functions.keys + others)

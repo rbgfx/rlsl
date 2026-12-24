@@ -3,9 +3,13 @@
 module RLSL
   module Prism
     class ExpressionInferer
-      def initialize(infer:, lookup:, call_type_resolver:, field_type_resolver:, collection_type_resolver:)
+      # Native shaders can read what the C headers define.
+      C_CONSTANT = /\A(?:M_(?!(?:PI|E)\z)|FLT_|DBL_|INT_|UINT_|HUGE_VALF\z)/
+
+      def initialize(infer:, lookup:, constants:, call_type_resolver:, field_type_resolver:, collection_type_resolver:)
         @infer = infer
         @lookup = lookup
+        @constants = constants
         @call_type_resolver = call_type_resolver
         @field_type_resolver = field_type_resolver
         @collection_type_resolver = collection_type_resolver
@@ -13,6 +17,7 @@ module RLSL
 
       def infer_var_ref(node)
         node.type ||= @lookup.call(node.name)
+        reject_unknown_constant!(node.name) unless node.type
         node
       end
 
@@ -94,6 +99,18 @@ module RLSL
         @infer.call(node.index)
         node.type = @collection_type_resolver.resolve_array_index(node)
         node
+      end
+
+      private
+
+      def reject_unknown_constant!(name)
+        return unless name.match?(/\A[A-Z]/)
+        return if @constants.include?(name) || name.match?(C_CONSTANT)
+
+        closest = Spelling.closest(name, @constants.to_a + %i[PI TAU])
+        hint = RubyHints::CONSTANTS[name] || (closest && "did you mean #{closest}?")
+        hint ||= "define it in the shader or its helpers, or declare a uniform"
+        raise SignatureError, "Unknown constant #{name} (#{hint})"
       end
     end
   end

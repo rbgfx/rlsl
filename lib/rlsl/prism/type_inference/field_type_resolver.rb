@@ -38,6 +38,9 @@ module RLSL
       private
 
       def hint(name, candidates)
+        ruby_hint = RubyHints::METHODS[name.to_sym]
+        return " (#{ruby_hint})" if ruby_hint
+
         closest = Spelling.closest(name, candidates)
         " (did you mean #{closest}?)" if closest
       end

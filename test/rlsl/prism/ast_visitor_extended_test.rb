@@ -122,15 +122,6 @@ class PrismASTVisitorExtendedTest < Test::Unit::TestCase
     assert_kind_of RLSL::Prism::IR::BinaryOp, stmt.initializer
   end
 
-  test "parse lambda" do
-    source = <<~RUBY
-      f = -> { 1.0 }
-      return 1.0
-    RUBY
-    ir = @visitor.parse(source)
-    assert_kind_of RLSL::Prism::IR::Block, ir
-  end
-
   test "parse times block as for loop" do
     source = <<~RUBY
       3.times do |i|
@@ -295,7 +286,7 @@ class PrismASTVisitorExtendedTest < Test::Unit::TestCase
       for i in 0..10
         x = i
       end
-      return x
+      return 1.0
     RUBY
     ir = @visitor.parse(source)
     for_loop = ir.statements.first
