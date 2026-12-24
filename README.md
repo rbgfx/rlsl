@@ -164,6 +164,28 @@ end
 
 Every Ruby helper function needs a complete declaration in `functions`; parameter names and order must match the Ruby method definition. This prevents unknown parameters from silently becoming floats.
 
+A helper can return several values. Declare their types as an array, and assign the values to variables:
+
+```ruby
+functions do
+  define :scene, returns: %i[float vec3], params: { p: :vec3 }
+end
+
+helpers(:ruby) do
+  def scene(p)
+    ball = length(p) - 0.5
+    ground = p.y + 0.5
+    return ball, vec3(0.9, 0.3, 0.2) if ball < ground
+    [ground, vec3(0.6, 0.6, 0.5)]
+  end
+end
+
+fragment do |frag_coord, resolution, u|
+  distance, color = scene(vec3(frag_coord / resolution, u.time))
+  color / (1.0 + distance)
+end
+```
+
 Helpers read uniforms through `u`, as in `u.time`, whatever the fragment calls that parameter. `frag_coord` and `resolution` exist only in the fragment, so pass them to a helper that needs them.
 
 ### Fragment Parameters and Explicit Source

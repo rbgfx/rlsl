@@ -96,7 +96,7 @@ module RLSL
         def common_type(types)
           types = Array(types).compact.uniq
           return types.first if types.length == 1
-          return :float if types.sort == %i[float int]
+          return :float if types.length == 2 && (types - %i[float int]).empty?
 
           nil
         end

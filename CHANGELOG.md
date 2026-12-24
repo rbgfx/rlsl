@@ -9,6 +9,7 @@
 - Fixed: more mistakes are reported with their line instead of by the C, GLSL, WGSL, or Metal compiler: an unknown `$global`, vectors of different sizes in `dot`, `distance`, `reflect`, and `refract`, calculating with arrays, conditions, textures, or `u` itself, a literal index outside of a vector or matrix, and helpers that are empty, defined twice, or call themselves.
 - Fixed: a variable may have the name of a texture that the shader reads, as in `photo = texture(u.photo, uv)`, on GLSL, WGSL, and MSL, and the name of any uniform when a conditional sets it.
 - Fixed: negating a negative number, as in `x - --0.5`, no longer generates a decrement that C, GLSL, WGSL, and MSL reject.
+- Fixed: a helper may return values of different types, as in `[distance, color]`, which failed with "Array elements have incompatible types", and may use Ruby's `return distance, color`. `a, b = 0.5, vec2(1.0)` works too.
 
 ## 1.1.0 - 2026-12-24
 

@@ -64,6 +64,10 @@ module RLSL
           :"tuple_#{types.map(&:to_s).join('_')}"
         end
 
+        def to_s
+          types.inspect
+        end
+
         def ==(other)
           other.is_a?(self.class) && types == other.types
         end

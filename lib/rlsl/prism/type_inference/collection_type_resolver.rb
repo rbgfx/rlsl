@@ -14,9 +14,7 @@ module RLSL
       def resolve_array_literal(node)
         element_types = node.elements.map(&:type)
         element_type = element_types.empty? ? :float : Builtins.common_type(element_types)
-        unless element_type
-          raise SignatureError, "Array elements have incompatible types: #{element_types.uniq.join(', ')}"
-        end
+        return IR::TupleType.new(*element_types) unless element_type
 
         raise SignatureError, "Nested arrays are not supported; use one array and compute the index" if TypeShapes.array?(element_type)
 
@@ -97,6 +95,10 @@ module RLSL
       end
 
       def assign_target(node, target, index, type)
+        if TypeShapes.array?(type) || type.is_a?(IR::TupleType)
+          raise SignatureError, "Cannot assign #{type} to #{target.name}; multiple assignment needs single values"
+        end
+
         existing_type = @type_environment.lookup(target.name) unless node.declarations[index]
         if existing_type
           unless compatible_assignment?(existing_type, type)

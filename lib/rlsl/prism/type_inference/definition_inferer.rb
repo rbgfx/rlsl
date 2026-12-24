@@ -13,7 +13,7 @@ module RLSL
 
       def infer_var_decl(node)
         @infer.call(node.initializer) if node.initializer
-        reject_whole!(node.name, node.initializer) unless node.initializer.is_a?(IR::ArrayLiteral)
+        node.initializer.is_a?(IR::ArrayLiteral) ? reject_mixed!(node.initializer) : reject_whole!(node.name, node.initializer)
         node.type ||= node.initializer&.type
         @register.call(node.name, node.type) if node.type
         node
@@ -39,6 +39,7 @@ module RLSL
 
       def infer_global_decl(node)
         @infer.call(node.initializer) if node.initializer
+        reject_mixed!(node.initializer)
         node.type ||= @collection_type_resolver.resolve_global_decl(node)
         @register.call(node.name, node.type) if node.type
         @constants << node.name
@@ -67,10 +68,17 @@ module RLSL
         "; start it as a float, as in #{target.name} = 0.0" if target.is_a?(IR::VarRef)
       end
 
+      # Only a helper can return values of different types together.
+      def reject_mixed!(value)
+        return unless value&.type.is_a?(IR::TupleType) && value.is_a?(IR::ArrayLiteral)
+
+        raise SignatureError, "Array elements have incompatible types: #{value.type.types.uniq.join(', ')}"
+      end
+
       # Arrays have a fixed size on every target, and most cannot copy them.
       def reject_whole!(name, value)
         type = value&.type
-        if type == :uniforms || type.is_a?(Array)
+        if type == :uniforms || type.is_a?(Array) || type.is_a?(IR::TupleType)
           raise SignatureError, "Cannot assign #{type} to #{name}; #{TypeShapes.misuse_hint(type)}"
         end
         return unless TypeShapes.array?(type)

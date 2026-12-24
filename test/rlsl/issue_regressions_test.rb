@@ -454,9 +454,6 @@ class IssueRegressionsTest < Test::Unit::TestCase
       @transpiler.compile_source("a, *b = [1.0, 2.0]")
     end
     assert_raise(RLSL::Prism::UnsupportedSyntaxError) do
-      @transpiler.compile_source("return 1.0, 2.0")
-    end
-    assert_raise(RLSL::Prism::UnsupportedSyntaxError) do
       @transpiler.compile_source("|value = 1.0|\nvec3(value)")
     end
     assert_raise(RLSL::Prism::UnsupportedSyntaxError) do

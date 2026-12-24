@@ -81,13 +81,8 @@ module RLSL
         end
 
         def visit_return(node)
-          arguments = node.arguments&.arguments || []
-          if arguments.length > 1
-            raise UnsupportedSyntaxError, "Returning multiple values requires an explicitly declared tuple helper"
-          end
-
-          expr = arguments.empty? ? nil : normalize_expression(visit(arguments.first))
-          IR::Return.new(expr)
+          values = (node.arguments&.arguments || []).map { |argument| normalize_expression(visit(argument)) }
+          IR::Return.new(values.length > 1 ? IR::ArrayLiteral.new(values) : values.first)
         end
 
         def visit_for(node)

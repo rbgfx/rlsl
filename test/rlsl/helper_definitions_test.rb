@@ -59,6 +59,38 @@ class HelperDefinitionsTest < Test::Unit::TestCase
     end
   end
 
+  test "helpers return several values, also of different types" do
+    helpers = <<~RUBY
+      def nearest(x)
+        return x, vec2(0.75, x) if x > 0.5
+        if x > 0.1
+          [0, vec2(x, 1.0)]
+        else
+          [x, vec2(0.0)]
+        end
+      end
+    RUBY
+
+    signatures = proc { define :nearest, returns: %i[float vec2], params: { x: :float } }
+    assert_shader_color([0.8, 0.75, 0.8], "distance, color = nearest(0.8)\nvec3(distance, color)", helpers: helpers, &signatures)
+    assert_shader_color([0.0, 0.25, 1.0], "distance, color = nearest(0.25)\nvec3(distance, color)", helpers: helpers, &signatures)
+  end
+
+  test "values of different types may be assigned together but not stored in an array" do
+    assert_shader_color([0.25, 1.0, 0.5], "a, b = 0.25, vec2(1.0, 0.5)\nvec3(a, b)")
+    {
+      "return 1.0, 0.5" => "Shader fragment returns [:float, :float], expected :vec3",
+      "a = [1.0, vec2(1.0)]\nvec3(a[0])" => "Array elements have incompatible types: float, vec2",
+      "a = u.time > 0.0 ? [1.0, vec2(1.0)] : [2.0, vec2(1.0)]\nvec3(0.0)" => "Cannot assign [:float, :vec2] to a",
+      "a, b = [vec2(1.0), 1.0], 2.0\nvec3(b)" => "Cannot assign",
+      "a, b = [1.0, 0.5], 2.0\nvec3(b)" => "Cannot assign array_float to a",
+      "a = [[1.0, 2.0], 1.0]\nvec3(0.0)" => "Array elements have incompatible types: array_float, float"
+    }.each do |fragment, message|
+      error = assert_raise(RLSL::Prism::SignatureError) { build_shader(fragment).build_glsl_shader }
+      assert_include error.message, message
+    end
+  end
+
   test "helpers keep their source order when it is already valid" do
     transpiler = RLSL::Prism::Transpiler.new
     signatures = %i[b a].to_h { |name| [name, { returns: :float, params: {} }] }
