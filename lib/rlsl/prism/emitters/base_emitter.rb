@@ -67,7 +67,8 @@ module RLSL
 
         attr_reader :indent_level
 
-        def initialize
+        def initialize(hidden_textures: [])
+          @hidden_textures = hidden_textures
           @indent_level = 0
           @return_context_stack = [false]
           @return_struct_name_stack = []
@@ -140,7 +141,7 @@ module RLSL
 
         def variable_name(name)
           return name.to_s unless target
-          return "#{ReservedNames::PREFIX}#{name}" if Builtins.function?(name) || @called_helpers.include?(name.to_sym)
+          return "#{ReservedNames::PREFIX}#{name}" if Builtins.function?(name) || @called_helpers.include?(name.to_sym) || @hidden_textures.include?(name.to_sym)
 
           ReservedNames.escape(name, target)
         end

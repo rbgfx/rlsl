@@ -7,6 +7,7 @@
 - Fixed: GLSL and WGSL report a number used as a condition, as in `if u.time`, instead of generating invalid source. C and MSL still accept it, where 0 is false.
 - Fixed: a multiple assignment may set variables for the first time in every branch of a conditional.
 - Fixed: more mistakes are reported with their line instead of by the C, GLSL, WGSL, or Metal compiler: an unknown `$global`, vectors of different sizes in `dot`, `distance`, `reflect`, and `refract`, calculating with arrays, conditions, textures, or `u` itself, a literal index outside of a vector or matrix, and helpers that are empty, defined twice, or call themselves.
+- Fixed: a variable may have the name of a texture that the shader reads, as in `photo = texture(u.photo, uv)`, on GLSL, WGSL, and MSL, and the name of any uniform when a conditional sets it.
 
 ## 1.1.0 - 2026-12-24
 

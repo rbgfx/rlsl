@@ -13,6 +13,7 @@ require_relative "type_inference"
 require_relative "target_capability_validator"
 require_relative "definition_sorter"
 require_relative "helper_uniforms"
+require_relative "hidden_textures"
 require_relative "mutation_analyzer"
 require_relative "return_flow_validator"
 require_relative "emitters/base_emitter"
@@ -75,7 +76,7 @@ module RLSL
       end
 
       def emit(target, compilation:, needs_return: true)
-        emitter = resolve_emitter(target)
+        emitter = resolve_emitter(target, compilation.ir)
         validate_target_capabilities!(compilation.ir, target)
         ReturnFlowValidator.new.validate!(compilation.ir, needs_return: needs_return)
         emitter.emit(compilation.ir, needs_return: needs_return)
@@ -150,11 +151,11 @@ module RLSL
         inference.register(:resolution, :vec2)
       end
 
-      def resolve_emitter(target)
+      def resolve_emitter(target, ir)
         emitter_class = TARGETS[target.to_sym]
         raise RLSL::Error, "Unknown target: #{target}" unless emitter_class
 
-        emitter_class.new
+        emitter_class.new(hidden_textures: HiddenTextures.find(ir, @uniforms, target.to_sym))
       end
 
       def validate_target_capabilities!(ir, target)
