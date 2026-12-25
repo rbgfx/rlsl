@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-12-25
 
 - Added: `noise(p)` gives smooth random values for a `vec2`, `vec3`, or float, the same on every target. A `noise` declared in `functions` still takes precedence.
 - Added: `textureSize(u.photo)` gives the width and height of a texture as a `vec2` on every target.
