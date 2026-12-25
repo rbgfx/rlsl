@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 - 2026-12-25
 
 - Fixed: two Metal shaders that take turns in one window draw with their own code. Both drew with the one that was compiled last.
 - Fixed: WGSL for conditions such as `a && b || c` has the parentheses that it needs. Browsers rejected the shader.
