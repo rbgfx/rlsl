@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added: blocks of loops accept `it` and `_1`, as in `3.times { total += it }`. Both failed with a `NoMethodError` from inside RLSL.
+- Changed: errors for `even?`, `odd?`, `modulo`, `fdiv`, `Math.hypot`, and `case ... in` say what to write instead.
+
 ## 1.2.0 - 2026-12-25
 
 - Added: `noise(p)` gives smooth random values for a `vec2`, `vec3`, or float, the same on every target. A `noise` declared in `functions` still takes precedence.

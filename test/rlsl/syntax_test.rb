@@ -54,6 +54,23 @@ class SyntaxTest < Test::Unit::TestCase
     RUBY
   end
 
+  test "loops accept it and numbered parameters" do
+    assert_shader_color([0.75, 0.625, 0.875], <<~RUBY)
+      r = 0.0
+      4.times { it.times { r += it * 0.1875 } }
+      g = 0.0
+      (1..2).each { g += _1 * 0.125 }
+      [0.125, 0.125].each { g += it }
+      b = 0.0
+      [0.25, 0.125].each_with_index { b += _1 * (_2 + 1) }
+      3.times do
+        next if it == 0
+        b += it * 0.125 if it < 9
+      end
+      vec3(r, g, b)
+    RUBY
+  end
+
   test "a loop over anything but a range with two bounds is rejected" do
     {
       "[1.0].map { |x| x }" => "Blocks are only supported for Integer#times, each, Array#each_with_index, and loop",

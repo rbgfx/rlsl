@@ -8,6 +8,7 @@ module RLSL
           visitors[::Prism::LocalVariableWriteNode] = :visit_local_variable_write if defined?(::Prism::LocalVariableWriteNode)
           visitors[::Prism::LocalVariableOperatorWriteNode] = :visit_local_variable_operator_write if defined?(::Prism::LocalVariableOperatorWriteNode)
           visitors[::Prism::LocalVariableReadNode] = :visit_local_variable_read if defined?(::Prism::LocalVariableReadNode)
+          visitors[::Prism::ItLocalVariableReadNode] = :visit_it if defined?(::Prism::ItLocalVariableReadNode)
           visitors[::Prism::CallOperatorWriteNode] = :visit_call_operator_write if defined?(::Prism::CallOperatorWriteNode)
           visitors[::Prism::IndexOperatorWriteNode] = :visit_index_operator_write if defined?(::Prism::IndexOperatorWriteNode)
           visitors[::Prism::DefNode] = :visit_def if defined?(::Prism::DefNode)
@@ -64,6 +65,10 @@ module RLSL
           end
 
           IR::VarRef.new(emitted_name, type)
+        end
+
+        def visit_it(_node)
+          IR::VarRef.new(@scope_context.innermost_parameter(@it_variables))
         end
 
         def visit_attribute_write(node)

@@ -19,6 +19,7 @@ module RLSL
         "splat" => "write each argument",
         "range" => "compare with >= and <; ranges only work in loops and when",
         "begin" => "shaders have no exceptions; test the value with if",
+        "case match" => "write when instead of in",
         "lambda" => "define a method in helpers",
         "instance variable write" => "use a local variable",
         "class variable write" => "use a local variable",
@@ -46,7 +47,12 @@ module RLSL
         between?: "compare with >= and <=",
         zero?: "write x == 0.0",
         positive?: "write x > 0.0",
-        negative?: "write x < 0.0"
+        negative?: "write x < 0.0",
+        even?: "write i % 2 == 0",
+        odd?: "write i % 2 != 0",
+        modulo: "write a % b",
+        fdiv: "write a / b, which gives a float for integers too",
+        hypot: "write length(vec2(x, y))"
       }.freeze
 
       CONSTANTS = {

@@ -15,7 +15,7 @@ class RubySpellingTest < Test::Unit::TestCase
   test "Math functions without a built-in are rejected" do
     error = assert_raise(RLSL::Prism::SignatureError) { build_shader("vec3(Math.hypot(3.0, 4.0))").build_glsl_shader }
 
-    assert_equal "Unknown shader function hypot at (shader source):2:6", error.message
+    assert_equal "Unknown shader function hypot (write length(vec2(x, y))) at (shader source):2:6", error.message
   end
 
   test "min and max compare the elements of an array literal" do

@@ -289,7 +289,7 @@ Every type can be a uniform on the CPU and Metal. Pass a vector as an array of i
 - Arrays of a fixed size (see [Arrays](#arrays))
 - `if`, `elsif`, `else`, `unless`, modifier conditions, and conditional expressions. On WGSL, a conditional expression that calls a helper must be the whole value of an assignment or a return.
 - `case` with values and ranges, as in `when 1, 2` and `when 0.0...0.5`
-- `n.times`, `(0...n).each`, `array.each`, `array.each_with_index`, `for i in 0...n`, `while`, `until`, and `loop do`, with `break` and `next`
+- `n.times`, `(0...n).each`, `array.each`, `array.each_with_index`, `for i in 0...n`, `while`, `until`, and `loop do`, with `break` and `next`. A block can use `it` or `_1` instead of a parameter
 - `+`, `-`, `*`, `/`, `%`, and `**`. Dividing integers gives a float, and so does `**`. A negative base needs an integer exponent, as in `x ** 2`. `%` floors floats as Ruby does, but truncates integers, so `-7 % 3` is `-1`.
 - `&`, `|`, `^`, `~`, `<<`, and `>>` on integers, as in `n ^= n << 13`
 - Comparison (`==`, `<`, and so on) and logical operators (`&&`, `||`, `!`)

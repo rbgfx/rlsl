@@ -25,6 +25,11 @@ module RLSL
           @scopes.rindex { |scope| scope.params.include?(name.to_sym) } == 0
         end
 
+        def innermost_parameter(names)
+          @scopes.reverse_each { |scope| scope.params.each { |name| return name if names.include?(name) } }
+          nil
+        end
+
         def declared?(name)
           @scopes.reverse_each.any? { |scope| scope.declared_vars.include?(name.to_sym) }
         end

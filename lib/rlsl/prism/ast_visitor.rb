@@ -47,6 +47,7 @@ module RLSL
         @parameter_types = { frag_coord: :vec2, resolution: :vec2, u: :uniforms }.merge(positional_types)
         @parameter_bindings = { frag_coord: :frag_coord, resolution: :resolution, u: :u }
         @implicit_loop_index = 0
+        @it_variables = Set.new
         @inside_helper = false
         @source_identifiers = Set.new
         params.each_with_index do |name, index|
@@ -138,9 +139,13 @@ module RLSL
       end
 
       def extract_block_params(node)
-        return [] unless node&.parameters
-
-        extract_required_params(node.parameters.parameters)
+        case node&.parameters
+        when nil then []
+        when ::Prism::NumberedParametersNode then (1..node.parameters.maximum).map { |number| :"_#{number}" }
+        # Nested blocks can each have their own it, so every one gets another name.
+        when ::Prism::ItParametersNode then [next_implicit_loop_variable.tap { |name| @it_variables << name }]
+        else extract_required_params(node.parameters.parameters)
+        end
       end
 
       def parameter_reference?(name)
