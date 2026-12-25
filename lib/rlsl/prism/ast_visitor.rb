@@ -56,7 +56,8 @@ module RLSL
       end
 
       def parse(source)
-        result = ::Prism.parse(source)
+        # Prism 2 follows the running Ruby by default, where it is a method call before Ruby 3.4.
+        result = ::Prism.parse(source, version: "latest")
 
         unless result.success?
           errors = result.errors.map(&:message).join(", ")
