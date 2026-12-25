@@ -192,6 +192,9 @@ module RLSL
       end
 
       class ArrayLiteral < Node
+        VECTORS = %i[vec2 vec3 vec4].freeze
+        private_constant :VECTORS
+
         attr_reader :elements
 
         visits :visit_array_literal
@@ -200,6 +203,35 @@ module RLSL
           super()
           @elements = elements
           @type = type
+        end
+
+        # One element of each shape when all are numbers or vectors of numbers, and otherwise every element. What holds for
+        # the shape of an element holds for all of the same shape, so tables with thousands of rows are checked at once.
+        def samples
+          @samples ||= begin
+            shapes = {}
+            plain = @elements.all? do |element|
+              shape = shape_of(element)
+              shapes[shape] ||= element if shape
+            end
+            plain ? shapes.values : @elements
+          end
+        end
+
+        private
+
+        def shape_of(node)
+          case node
+          when Literal then node.type
+          when UnaryOp
+            operand = shape_of(node.operand)
+            [node.operator, operand] if operand
+          when FuncCall
+            return if node.receiver || !VECTORS.include?(node.name)
+
+            arguments = node.args.map { |argument| shape_of(argument) }
+            [node.name, *arguments] if arguments.all?
+          end
         end
       end
 

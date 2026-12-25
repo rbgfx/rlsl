@@ -23,7 +23,7 @@ module RLSL
 
         CONVERSION_METHODS = { "to_i" => :int, "to_f" => :float }.freeze
 
-        STATEMENT_NODES = [
+        STATEMENT_NODES = Set[
           IR::VarDecl, IR::Assignment, IR::MultipleAssignment, IR::GlobalDecl,
           IR::ForLoop, IR::WhileLoop, IR::Return, IR::Break, IR::Next
         ].freeze
@@ -179,7 +179,7 @@ module RLSL
         end
 
         def statement?(node)
-          STATEMENT_NODES.any? { |klass| node.is_a?(klass) }
+          STATEMENT_NODES.include?(node.class)
         end
 
         def single_statement_block?(node)

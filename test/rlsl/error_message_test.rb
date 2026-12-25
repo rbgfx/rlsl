@@ -46,6 +46,16 @@ class ErrorMessageTest < Test::Unit::TestCase
     assert_include build_shader("vec3(frag_coord, frag_coord)").build_glsl_shader, "vec3(frag_coord, frag_coord)"
   end
 
+  test "a mistake in one row of a table is reported with its line" do
+    rows = Array.new(50, "vec3(1.0, -2.0, 3.0)")
+    {
+      "vec3(1.0, 2.0)" => "vec3(float, float) has 2 components instead of 3 at (shader source):42:1",
+      "vec3(wiggle(1.0))" => "Unknown shader function wiggle at (shader source):42:6"
+    }.each do |row, message|
+      assert_shader_error(message, "table = [\n#{[*rows.first(39), row, *rows].join(",\n")}\n]\ntable[0]")
+    end
+  end
+
   private
 
   def assert_shader_error(message, source)

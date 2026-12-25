@@ -51,7 +51,7 @@ module RLSL
           when Parenthesized
             [node.expression]
           when ArrayLiteral
-            node.elements
+            node.samples
           when ArrayIndex
             [node.array, node.index]
           when GlobalDecl

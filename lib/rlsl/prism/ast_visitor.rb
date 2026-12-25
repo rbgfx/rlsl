@@ -178,7 +178,7 @@ module RLSL
       def attach_source_location(result, prism_location)
         return result unless result.is_a?(IR::Node)
 
-        result.location ||= source_location(prism_location)
+        result.locate { source_location(prism_location) }
         result
       end
 
