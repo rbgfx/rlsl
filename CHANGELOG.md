@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 - 2026-12-25
 
 - Added: blocks of loops accept `it` and `_1`, as in `3.times { total += it }`. Both failed with a `NoMethodError` from inside RLSL.
 - Changed: errors for `even?`, `odd?`, `modulo`, `fdiv`, `Math.hypot`, and `case ... in` say what to write instead.
