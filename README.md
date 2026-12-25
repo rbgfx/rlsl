@@ -239,6 +239,8 @@ with `width`, `height`, and RGBA `bytes`, such as a
 [Tessel](https://github.com/rbgfx/tessel) image:
 
 ```ruby
+require "tessel"
+
 shader = RLSL.define(:textured) do
   uniforms { sampler2D :albedo }
 
