@@ -9,13 +9,14 @@ module RLSL
     autoload :METACO_AVAILABLE, File.expand_path("metaco", __dir__)
 
     class Shader < RuntimeShader
-      COMPILED_HANDLE_CACHE_LIMIT = 64
+      # A window draws with the shader that it compiled last.
+      ACTIVE = ObjectSpace::WeakMap.new
+      private_constant :ACTIVE
       attr_reader :name, :msl_source
 
       def initialize(name, uniforms, msl_source)
         super(name, uniforms)
         @msl_source = msl_source
-        @compiled_handles = {}
         value_uniform_types = @uniform_types.reject { |_name, type| type == :sampler2D }
         @uniform_buffer_packer = UniformBufferPacker.new(@name, value_uniform_types, value_uniform_types.keys)
       end
@@ -33,15 +34,15 @@ module RLSL
           raise LoadError, "metaco gem is required for Metal rendering. Install it with: gem install metaco"
         end
 
-        unless @compiled_handles[handle]
+        unless ACTIVE[handle].equal?(self)
           Metaco.compile_compute_shader(handle, @msl_source)
-          @compiled_handles[handle] = true
-          @compiled_handles.shift while @compiled_handles.length > COMPILED_HANDLE_CACHE_LIMIT
+          ACTIVE[handle] = self
         end
         self
       end
 
-      def render_metal(handle, width, height, uniforms = {}, textures: {})
+      # Without present, the pixels are only for Metaco.read_pixels, as in the passes before the visible one.
+      def render_metal(handle, width, height, uniforms = {}, textures: {}, present: true)
         prepare(handle)
 
         uniform_data = pack_uniforms(uniforms, width, height)
@@ -57,7 +58,7 @@ module RLSL
         end
 
         Metaco.dispatch_compute(handle, uniform_data)
-        Metaco.present_compute(handle)
+        Metaco.present_compute(handle) if present
       end
 
       private

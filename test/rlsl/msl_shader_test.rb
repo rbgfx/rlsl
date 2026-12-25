@@ -49,7 +49,7 @@ class MSLShaderTest < Test::Unit::TestCase
     end
   end
 
-  test "prepare compiles once per handle and retries a failed compilation" do
+  test "prepare compiles again after a failure or another shader for the same window" do
     omit unless RLSL::MSL::METACO_AVAILABLE
     shader = RLSL::MSL::Shader.new(:test, {}, "test source")
     original = Metaco.method(:compile_compute_shader)
@@ -67,6 +67,13 @@ class MSLShaderTest < Test::Unit::TestCase
     assert_same shader, shader.prepare(:handle)
     assert_equal 2, attempts
     assert_equal [[:handle, "test source"]] * 2, calls
+
+    other = RLSL::MSL::Shader.new(:other, {}, "other source")
+    shader.prepare(:second_handle)
+    other.prepare(:handle)
+    [shader, shader].each { |current| current.prepare(:handle) }
+    shader.prepare(:second_handle)
+    assert_equal [[:second_handle, "test source"], [:handle, "other source"], [:handle, "test source"]], calls.drop(2)
   ensure
     if original
       Metaco.singleton_class.send(:remove_method, :compile_compute_shader)

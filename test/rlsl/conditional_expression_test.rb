@@ -21,6 +21,21 @@ class ConditionalExpressionTest < Test::Unit::TestCase
     assert_include wgsl, "select(0.25, 1.0, u.time > 0.5)"
   end
 
+  test "logical operators and comparisons mix on every target" do
+    source = <<~RUBY
+      a = u.time > 0.7 && u.time < 0.9 || u.time > 0.2 ? 1.0 : 0.0
+      b = (u.time > 0.2) == (u.time < 0.7) ? 0.5 : 0.0
+      c = (u.time > 0.7 || u.time > 0.2) && u.time < 0.4 ? 1.0 : 0.25
+      vec3(a, b, c)
+    RUBY
+    assert_shader_color([1.0, 0.5, 0.25], source)
+    wgsl = build_shader(source).build_wgsl_shader
+
+    # WGSL rejects these without parentheses.
+    assert_include wgsl, "(u.time > 0.7 && u.time < 0.9) || u.time > 0.2"
+    assert_include wgsl, "(u.time > 0.2) == (u.time < 0.7)"
+  end
+
   test "parenthesized conditional expressions can be operands" do
     assert_shader_color([0.5, 0.25, 0.75], <<~RUBY)
       a = (u.time > 0.2 ? 1.0 : 0.0) * 0.5

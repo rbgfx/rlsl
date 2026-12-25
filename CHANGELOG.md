@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: two Metal shaders that take turns in one window draw with their own code. Both drew with the one that was compiled last.
+- Fixed: WGSL for conditions such as `a && b || c` has the parentheses that it needs. Browsers rejected the shader.
+- Added: `render_metal(..., present: false)` draws without showing the result, for passes that only `Metaco.read_pixels` reads.
+
 ## 1.3.0 - 2026-12-25
 
 - Added: blocks of loops accept `it` and `_1`, as in `3.times { total += it }`. Both failed with a `NoMethodError` from inside RLSL.

@@ -46,6 +46,19 @@ module RLSL
           :wgsl
         end
 
+        # WGSL has no precedence between && and ||, nor between comparisons.
+        def emit_with_precedence(node, parent_op, side: :left)
+          return super unless node.is_a?(IR::BinaryOp) && ambiguous?(node.operator, parent_op)
+
+          "(#{emit(node)})"
+        end
+
+        def ambiguous?(operator, parent)
+          return operator != parent if [operator, parent].all? { |name| %w[&& ||].include?(name) }
+
+          [operator, parent].all? { |name| %w[== != < > <= >=].include?(name) }
+        end
+
         def emit_var_decl(node)
           type = type_name(node.type || :float)
           name = variable_name(node.name)

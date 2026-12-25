@@ -264,6 +264,9 @@ binds each texture in declaration order:
 shader.render_metal(handle, width, height, uniforms, textures: { albedo: texture })
 ```
 
+With `present: false`, the window keeps what it shows, and only `Metaco.read_pixels`
+sees the result. Use it for the passes before the visible one.
+
 Texture-enabled source can also be emitted with `to_glsl`, `to_wgsl`, or
 `to_msl` and bound by the host application.
 
