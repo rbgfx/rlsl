@@ -20,11 +20,31 @@ module RLSL
 
       def extract_unit(block)
         file, line_num = block.source_location
-        raise SourceNotAvailable, "Block source location not available" unless file && File.exist?(file)
+        return extract_evaluated_unit(block, file) unless file && File.exist?(file)
 
         @block_locator.extract_unit(
           File.read(file),
           line_num,
+          parameters: block.parameters,
+          source_name: file
+        )
+      end
+
+      private
+
+      # IRB keeps the lines that it evaluates.
+      def extract_evaluated_unit(block, file)
+        code = RubyVM::InstructionSequence.of(block) if defined?(RubyVM::InstructionSequence)
+        lines = code.script_lines if code.respond_to?(:script_lines)
+        unless lines
+          raise SourceNotAvailable,
+                "Block source location not available; write the shader in a file, " \
+                "or set RubyVM.keep_script_lines = true before you evaluate its code"
+        end
+
+        @block_locator.extract_evaluated_unit(
+          lines.join,
+          code.to_a[4].fetch(:code_location),
           parameters: block.parameters,
           source_name: file
         )

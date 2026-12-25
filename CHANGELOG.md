@@ -13,6 +13,7 @@
 - Fixed: negating a negative number, as in `x - --0.5`, no longer generates a decrement that C, GLSL, WGSL, and MSL reject.
 - Fixed: native shaders accept uniforms named `width`, `height`, or `buffer`, which failed to compile.
 - Fixed: a helper may return values of different types, as in `[distance, color]`, which failed with "Array elements have incompatible types", and may use Ruby's `return distance, color`. `a, b = 0.5, vec2(1.0)` works too.
+- Added: shaders can be written in IRB, and in code from `eval` after `RubyVM.keep_script_lines = true`. They raised `SourceNotAvailable`.
 
 ## 1.1.0 - 2026-12-24
 

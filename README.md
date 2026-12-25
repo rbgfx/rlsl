@@ -192,7 +192,7 @@ Helpers read uniforms through `u`, as in `u.time`, whatever the fragment calls t
 
 Fragment parameters are positional. The first parameter is the fragment coordinate (`vec2`), the second is the resolution (`vec2`), and the third is the uniform object. Their Ruby names may be changed; generated target code uses the canonical names `frag_coord`, `resolution`, and `u`. A fragment returns a `vec3` color.
 
-Ruby-mode blocks are captured from their source file when `fragment` or `helpers` is declared. They must come from a readable file, and multiple shader blocks must not start on the same source line. Code created by `eval`, `ruby -e`, or some REPLs has no readable source file. Once declared, later edits to the file do not change the captured shader source.
+Ruby-mode blocks are captured from their source file when `fragment` or `helpers` is declared. They must come from a readable file, and multiple shader blocks must not start on the same source line. Code from IRB works too. Other code created by `eval` works after `RubyVM.keep_script_lines = true`, and code from `ruby -e` does not work. Once declared, later edits to the file do not change the captured shader source.
 
 For generated code and REPL use, provide the Ruby source explicitly with `fragment_source` or `helpers_source`:
 

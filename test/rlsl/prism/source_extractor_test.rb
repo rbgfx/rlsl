@@ -16,6 +16,45 @@ class PrismSourceExtractorTest < Test::Unit::TestCase
     end
   end
 
+  test "extracts blocks of evaluated code that Ruby keeps" do
+    omit "this Ruby does not keep evaluated code" unless RubyVM::InstructionSequence.method_defined?(:script_lines)
+    kept = RubyVM.keep_script_lines
+    code = <<~RUBY
+      first = proc do |uv|
+        uv.x
+      end
+      second = proc { |uv|
+        uv.y
+      }
+      [first, second, proc do |uv|
+        uv.z
+      end]
+    RUBY
+    RubyVM.keep_script_lines = true
+    units = eval(code, binding, "(prompt)", 40).map { |block| @extractor.extract_unit(block) }
+
+    assert_equal [["uv.x", 40], ["uv.y", 43], ["uv.z", 46]], units.map { |unit| [unit.body, unit.line_offset] }
+    assert_equal [%i[uv], "(prompt)"], [units.first.params, units.first.source_name]
+
+    RubyVM.keep_script_lines = false
+    error = assert_raise(RLSL::Prism::SourceExtractor::SourceNotAvailable) { @extractor.extract(eval("proc { 1.0 }", binding, "(prompt)", 1)) }
+    assert_include error.message, "keep_script_lines"
+  ensure
+    RubyVM.keep_script_lines = kept unless kept.nil?
+  end
+
+  test "rejects evaluated blocks that it cannot tell apart" do
+    omit "this Ruby does not keep evaluated code" unless RubyVM::InstructionSequence.method_defined?(:script_lines)
+    kept = RubyVM.keep_script_lines
+    RubyVM.keep_script_lines = true
+    blocks = eval("[\nproc { 1.0 },\nproc { 2.0 }\n]", binding, "(prompt)", 1)
+
+    error = assert_raise(RLSL::Prism::SourceExtractor::SourceNotAvailable) { @extractor.extract(blocks.first) }
+    assert_include error.message, "one at a time"
+  ensure
+    RubyVM.keep_script_lines = kept unless kept.nil?
+  end
+
   test "extract from do..end block" do
     block = proc do |x|
       y = x + 1.0
