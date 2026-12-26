@@ -1,22 +1,25 @@
 # frozen_string_literal: true
 
 module RLSL
-  # The functions behind the built-in noise and hsv. They are written in RLSL, so every target computes the same values.
+  # The functions behind the built-in noise, voronoi, and hsv. They are written in RLSL, so every target computes the same values.
   module Library
-    NOISE = {
-      rlsl_noise_cell: { returns: :float, params: { x: :int, y: :int, z: :int } },
-      rlsl_noise_vec2: { returns: :float, params: { p: :vec2 } },
-      rlsl_noise_vec3: { returns: :float, params: { p: :vec3 } }
-    }.freeze
+    CELL = { rlsl_noise_cell: { returns: :float, params: { x: :int, y: :int, z: :int } } }.freeze
 
-    NOISE_SOURCE = <<~RUBY
+    CELL_SOURCE = <<~RUBY
       def rlsl_noise_cell(x, y, z)
         n = x * 374761393 + y * 668265263 + z * 1440662683
         n = (n ^ ((n >> 15) & 0x1ffff)) * 739982445
         n = (n ^ ((n >> 12) & 0xfffff)) * 695872825
         float((n ^ ((n >> 15) & 0x1ffff)) & 0xffffff) / 16777215.0
       end
+    RUBY
 
+    NOISE = {
+      rlsl_noise_vec2: { returns: :float, params: { p: :vec2 } },
+      rlsl_noise_vec3: { returns: :float, params: { p: :vec3 } }
+    }.freeze
+
+    NOISE_SOURCE = <<~RUBY
       def rlsl_noise_vec2(p)
         cell = floor(p)
         x = int(cell.x)
@@ -51,6 +54,67 @@ module RLSL
       end
     RUBY
 
+    VORONOI = {
+      rlsl_voronoi_vec2: { returns: :vec3, params: { p: :vec2 } },
+      rlsl_voronoi_vec3: { returns: :vec3, params: { p: :vec3 } }
+    }.freeze
+
+    # Every cell has one point, which keeps a distance of 0.05 from the sides.
+    # The two nearest points are then always in the cell of the position or in those next to it.
+    VORONOI_SOURCE = <<~RUBY
+      def rlsl_voronoi_vec2(p)
+        cell = floor(p)
+        f = p - cell + 0.95
+        nearest = 9.0
+        second = 9.0
+        value = 0.0
+        3.times do |i|
+          3.times do |j|
+            x = int(cell.x) + i - 1
+            y = int(cell.y) + j - 1
+            away = vec2(float(i), float(j)) + 0.9 * vec2(rlsl_noise_cell(x, y, 1000), rlsl_noise_cell(x, y, 2000)) - f
+            distance = dot(away, away)
+            if distance < nearest
+              second = nearest
+              nearest = distance
+              value = rlsl_noise_cell(x, y, 4000)
+            elsif distance < second
+              second = distance
+            end
+          end
+        end
+        vec3(sqrt(nearest), sqrt(second), value)
+      end
+
+      def rlsl_voronoi_vec3(p)
+        cell = floor(p)
+        f = p - cell + 0.95
+        nearest = 9.0
+        second = 9.0
+        value = 0.0
+        3.times do |i|
+          3.times do |j|
+            3.times do |k|
+              x = int(cell.x) + i - 1
+              y = int(cell.y) + j - 1
+              z = int(cell.z) + k - 1
+              place = vec3(rlsl_noise_cell(x, y, z + 1000), rlsl_noise_cell(x, y, z + 2000), rlsl_noise_cell(x, y, z + 3000))
+              away = vec3(float(i), float(j), float(k)) + 0.9 * place - f
+              distance = dot(away, away)
+              if distance < nearest
+                second = nearest
+                nearest = distance
+                value = rlsl_noise_cell(x, y, z + 4000)
+              elsif distance < second
+                second = distance
+              end
+            end
+          end
+        end
+        vec3(sqrt(nearest), sqrt(second), value)
+      end
+    RUBY
+
     HSV = { rlsl_hsv: { returns: :vec3, params: { h: :float, s: :float, v: :float } } }.freeze
 
     HSV_SOURCE = <<~RUBY
@@ -59,8 +123,13 @@ module RLSL
       end
     RUBY
 
-    # The name in a shader that needs the functions.
-    PARTS = { "rlsl_noise_vec" => [NOISE, NOISE_SOURCE], "rlsl_hsv" => [HSV, HSV_SOURCE] }.freeze
+    # The names in a shader that need the functions.
+    PARTS = {
+      /rlsl_(?:noise|voronoi)_vec/ => [CELL, CELL_SOURCE],
+      /rlsl_noise_vec/ => [NOISE, NOISE_SOURCE],
+      /rlsl_voronoi_vec/ => [VORONOI, VORONOI_SOURCE],
+      /rlsl_hsv/ => [HSV, HSV_SOURCE]
+    }.freeze
 
     @code = {}
 
@@ -69,9 +138,10 @@ module RLSL
     # Returns nothing for shaders that use none of them.
     def code_for(target, *sources)
       PARTS.filter_map do |name, (functions, code)|
-        next if sources.none? { |source| source.include?(name) }
+        next if sources.none? { |source| source.match?(name) }
 
-        @code[[target, name]] ||= Prism::Transpiler.new({}, functions).transpile_helpers_source(code, target, functions)
+        known = CELL.merge(functions)
+        @code[[target, name]] ||= Prism::Transpiler.new({}, known).transpile_helpers_source(code, target, known)
       end.join("\n")
     end
   end

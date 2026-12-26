@@ -364,7 +364,7 @@ RLSL supports common shader functions:
 
 - Math: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `pow`, `exp`, `log`, `exp2`, `log2`, `inversesqrt`, `sinh`, `cosh`, `tanh`, `radians`, `degrees`, `abs`, `sign`, `floor`, `ceil`, `round`, `trunc`, `fract`, `mod`
 - Range: `min`, `max`, `clamp`, `saturate`, `mix`, `step`, `smoothstep`
-- Noise: `noise` (see [Noise](#noise))
+- Noise: `noise` (see [Noise](#noise)), `voronoi` (see [Cells](#cells))
 - Color: `hsv` (see [Colors by hue](#colors-by-hue))
 - Vector: `normalize`, `length`, `distance`, `dot`, `cross`, `reflect`, `refract`
 - Matrix: `mat2`, `mat3`, `mat4`, `transpose`, `determinant`, `inverse`
@@ -407,6 +407,19 @@ end
 ```
 
 Whole numbers give an unrelated random value for each cell: `noise(frag_coord)` is grain, and `noise(floor(p))` colors tiles. The values are the same on every target. If a shader declares its own `noise` in `functions`, it uses that one.
+
+### Cells
+
+`voronoi(p)` divides the plane or space into irregular cells, for stones, scales, cracks, or cobbles. There is one cell per unit on average. For a `vec2` or a `vec3`, it gives a `vec3` with the distance to the nearest point, the distance to the second nearest one, and a random value from 0 to 1 for the cell. The difference between the distances is 0 on the border of two cells:
+
+```ruby
+fragment do |frag_coord, resolution, u|
+  cell = voronoi(frag_coord / resolution.y * 8.0)
+  hsv(cell.z, 0.6, 0.9) * smoothstep(0.02, 0.08, cell.y - cell.x)
+end
+```
+
+Pass `vec3(p, u.time)` to let the cells move. This compares 27 points in place of 9, so it is slower. If a shader declares its own `voronoi` in `functions`, it uses that one.
 
 ### Colors by hue
 
