@@ -365,6 +365,7 @@ RLSL supports common shader functions:
 - Math: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `pow`, `exp`, `log`, `exp2`, `log2`, `inversesqrt`, `sinh`, `cosh`, `tanh`, `radians`, `degrees`, `abs`, `sign`, `floor`, `ceil`, `round`, `trunc`, `fract`, `mod`
 - Range: `min`, `max`, `clamp`, `saturate`, `mix`, `step`, `smoothstep`
 - Noise: `noise` (see [Noise](#noise))
+- Color: `hsv` (see [Colors by hue](#colors-by-hue))
 - Vector: `normalize`, `length`, `distance`, `dot`, `cross`, `reflect`, `refract`
 - Matrix: `mat2`, `mat3`, `mat4`, `transpose`, `determinant`, `inverse`
 
@@ -406,6 +407,19 @@ end
 ```
 
 Whole numbers give an unrelated random value for each cell: `noise(frag_coord)` is grain, and `noise(floor(p))` colors tiles. The values are the same on every target. If a shader declares its own `noise` in `functions`, it uses that one.
+
+### Colors by hue
+
+`hsv(hue, saturation, value)` gives a color as a `vec3`. All three go from 0 to 1, and a hue beyond that goes around again, so a growing hue runs through the rainbow:
+
+```ruby
+fragment do |frag_coord, resolution, u|
+  p = frag_coord / resolution - 0.5
+  hsv(atan2(p.y, p.x) / TAU + u.time * 0.1, length(p) * 2.0, 1.0)
+end
+```
+
+A shader that declares its own `hsv` in `functions` uses that one.
 
 ## Constants
 

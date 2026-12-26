@@ -1,15 +1,15 @@
 # frozen_string_literal: true
 
 module RLSL
-  # The functions behind the built-in noise. They are written in RLSL, so every target computes the same values.
-  module Noise
-    FUNCTIONS = {
+  # The functions behind the built-in noise and hsv. They are written in RLSL, so every target computes the same values.
+  module Library
+    NOISE = {
       rlsl_noise_cell: { returns: :float, params: { x: :int, y: :int, z: :int } },
       rlsl_noise_vec2: { returns: :float, params: { p: :vec2 } },
       rlsl_noise_vec3: { returns: :float, params: { p: :vec3 } }
     }.freeze
 
-    SOURCE = <<~RUBY
+    NOISE_SOURCE = <<~RUBY
       def rlsl_noise_cell(x, y, z)
         n = x * 374761393 + y * 668265263 + z * 1440662683
         n = (n ^ ((n >> 15) & 0x1ffff)) * 739982445
@@ -51,15 +51,28 @@ module RLSL
       end
     RUBY
 
+    HSV = { rlsl_hsv: { returns: :vec3, params: { h: :float, s: :float, v: :float } } }.freeze
+
+    HSV_SOURCE = <<~RUBY
+      def rlsl_hsv(h, s, v)
+        v * mix(vec3(1.0), clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0), s)
+      end
+    RUBY
+
+    # The name in a shader that needs the functions.
+    PARTS = { "rlsl_noise_vec" => [NOISE, NOISE_SOURCE], "rlsl_hsv" => [HSV, HSV_SOURCE] }.freeze
+
     @code = {}
 
     module_function
 
-    # Returns nothing for shaders without noise.
+    # Returns nothing for shaders that use none of them.
     def code_for(target, *sources)
-      return "" if sources.none? { |source| source.include?("rlsl_noise_vec") }
+      PARTS.filter_map do |name, (functions, code)|
+        next if sources.none? { |source| source.include?(name) }
 
-      @code[target] ||= Prism::Transpiler.new({}, FUNCTIONS).transpile_helpers_source(SOURCE, target, FUNCTIONS)
+        @code[[target, name]] ||= Prism::Transpiler.new({}, functions).transpile_helpers_source(code, target, functions)
+      end.join("\n")
     end
   end
 end

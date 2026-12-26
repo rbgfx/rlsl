@@ -56,7 +56,7 @@ module RLSL
           }
 
           #{runtime_functions(helpers, fragment)}
-          #{Noise.code_for(:wgsl, helpers, fragment)}
+          #{Library.code_for(:wgsl, helpers, fragment)}
           #{helpers}
 
           fn shader_fragment(_rlsl_frag_coord: vec2<f32>, _rlsl_resolution: vec2<f32>) -> vec3<f32> {

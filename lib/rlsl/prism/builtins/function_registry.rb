@@ -70,8 +70,9 @@ module RLSL
           reflect: { args: %i[any any], returns: :first },
           refract: { args: %i[any any float], returns: :first },
 
-          # Many shaders declare a noise function of their own.
+          # Many shaders declare a noise or hsv function of their own.
           noise: { args: [%i[float vec2 vec3]], returns: :float, replaceable: true },
+          hsv: { args: %i[float float float], returns: :vec3, replaceable: true },
 
           hash21: { args: [:vec2], returns: :float, targets: [:c] },
           hash22: { args: [:vec2], returns: :vec2, targets: [:c] },

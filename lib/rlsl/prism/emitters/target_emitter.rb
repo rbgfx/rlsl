@@ -32,6 +32,7 @@ module RLSL
           return node.array_length.to_s if node.array_length
           return emit(leading_components(node)) if truncating_constructor?(node)
           return emit_noise(node.args.first) if node.name.to_sym == :noise
+          return emit_named_call("rlsl_hsv", node.args, expected_types: node.expected_arg_types) if node.name.to_sym == :hsv
 
           resolved_call = emit_profile_call(node)
           return resolved_call if resolved_call

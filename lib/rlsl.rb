@@ -21,7 +21,7 @@ require_relative "rlsl/wgsl/translator"
 require_relative "rlsl/wgsl/uniform_layout"
 require_relative "rlsl/glsl/translator"
 require_relative "rlsl/prism/transpiler"
-require_relative "rlsl/noise"
+require_relative "rlsl/library"
 require_relative "rlsl/shader_builder"
 
 module RLSL

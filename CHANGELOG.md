@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added: `hsv(hue, saturation, value)` gives a color as a `vec3` on every target.
+
 ## 1.4.0 - 2026-12-25
 
 - Fixed: two Metal shaders that take turns in one window draw with their own code. Both drew with the one that was compiled last.

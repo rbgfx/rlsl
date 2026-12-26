@@ -44,7 +44,7 @@ module RLSL
           };
 
           #{runtime_functions(helpers, fragment)}
-          #{Noise.code_for(:msl, helpers, fragment)}
+          #{Library.code_for(:msl, helpers, fragment)}
           // Helper functions
           #{helpers}
 
