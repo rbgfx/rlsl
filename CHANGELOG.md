@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 - 2026-12-26
 
 - Added: `hsv(hue, saturation, value)` gives a color as a `vec3` on every target.
 
