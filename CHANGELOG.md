@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.0 - 2026-12-26
 
 - Added: `voronoi(p)` divides the plane or space into irregular cells. It gives the distances to the two nearest points and a random value for the cell, the same on every target.
 
