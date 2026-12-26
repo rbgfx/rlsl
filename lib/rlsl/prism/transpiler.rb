@@ -175,8 +175,10 @@ module RLSL
 
           sig = signatures[stmt.name]
           unless sig
+            params = ", params: { #{stmt.params.map { |name| "#{name}: :float" }.join(", ")} }" if stmt.params.any?
             raise SignatureError.new(
-              "Function #{stmt.name} requires an explicit signature in functions"
+              "Function #{stmt.name} requires an explicit signature in functions, with the types that it uses; " \
+              "write functions { define :#{stmt.name}, returns: :float#{params} }"
             ).with_source_location(stmt.location)
           end
 

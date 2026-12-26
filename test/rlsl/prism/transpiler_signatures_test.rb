@@ -42,4 +42,14 @@ class PrismTranspilerApplySignaturesTest < Test::Unit::TestCase
     end
     assert_include error.message, "requires an explicit signature"
   end
+
+  test "the error for a missing signature shows the line to write" do
+    error = assert_raise(RLSL::Prism::SignatureError) do
+      RLSL.to_glsl(:missing_signature) do
+        helpers_source("def circle(p, r)\n  length(p) - r\nend\ndef one\n  1.0\nend")
+        fragment_source("|p, res, u| vec3(circle(p, 5.0))")
+      end
+    end
+    assert_include error.message, "functions { define :circle, returns: :float, params: { p: :float, r: :float } }"
+  end
 end
