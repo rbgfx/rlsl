@@ -8,6 +8,9 @@ module RLSL
   class ShaderBuilder
     class NativeExtensionCompiler
       Artifact = Struct.new(:ext_name, :directory, :file, keyword_init: true)
+      LOCK_NAME = ".build.lock"
+      UNUSED_SECONDS = 30 * 24 * 60 * 60
+      private_constant :LOCK_NAME, :UNUSED_SECONDS
 
       def initialize(
         shader_name,
@@ -29,9 +32,14 @@ module RLSL
         resolved_ext_name = ext_name || declared_extension_name(c_code) || extension_name_for(c_code)
         artifact = artifact_for(c_code, ext_name: resolved_ext_name)
         FileUtils.mkdir_p(artifact.directory)
-        File.open(File.join(artifact.directory, ".build.lock"), "w") do |lock|
+        lock_path = File.join(artifact.directory, LOCK_NAME)
+        File.open(lock_path, "w") do |lock|
           lock.flock(File::LOCK_EX)
-          compile(artifact, c_code) unless File.exist?(artifact.file)
+          FileUtils.touch(lock_path)
+          next if File.exist?(artifact.file)
+
+          compile(artifact, c_code)
+          delete_unused
         end
         artifact
       end
@@ -65,6 +73,16 @@ module RLSL
 
         run_command!(@ruby_bin, "extconf.rb", chdir: artifact.directory)
         run_command!(*@make_command, chdir: artifact.directory)
+      end
+
+      # Every change to a shader leaves the version before it in the cache. The lock tells when a shader was used last.
+      def delete_unused
+        Dir.glob(File.join("*", LOCK_NAME), base: @cache_dir).each do |lock|
+          path = File.join(@cache_dir, lock)
+          FileUtils.rm_rf(File.dirname(path)) if File.mtime(path) < Time.now - UNUSED_SECONDS
+        rescue SystemCallError
+          next # Another process deleted it.
+        end
       end
 
       def declared_extension_name(c_code)

@@ -90,6 +90,27 @@ class ShaderBuilderCoreTest < Test::Unit::TestCase
     assert_include artifact.file, "#{artifact.ext_name}."
   end
 
+  test "a compilation deletes shaders that nobody used for 30 days" do
+    Dir.mktmpdir do |cache_dir|
+      month = 31 * 24 * 60 * 60
+      build = lambda do |name|
+        compiler = RLSL::ShaderBuilder::NativeExtensionCompiler.new(name, cache_dir: cache_dir)
+        compiler.define_singleton_method(:run_command!) { |*, chdir:| File.write(File.join(chdir, "#{name}.#{RbConfig::CONFIG["DLEXT"]}"), "") }
+        compiler.build("void #{name}(void) {}", ext_name: name).directory
+      end
+      old, used = %w[old used].map(&build)
+      other = File.join(cache_dir, "other")
+      Dir.mkdir(other)
+      [old, used].each { |directory| File.utime(Time.now - month, Time.now - month, File.join(directory, ".build.lock")) }
+      File.utime(Time.now - month, Time.now - month, other)
+
+      build.call("used")
+      assert_path_exist old, "a shader that is compiled already deletes nothing"
+      fresh = build.call("fresh")
+      assert_equal [used, fresh, other].sort, Dir.glob(File.join(cache_dir, "*")).sort
+    end
+  end
+
   test "memoizes the build service until the definition changes" do
     builder = RLSL::ShaderBuilder.new(:memoized)
     first = builder.send(:build_service)

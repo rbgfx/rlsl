@@ -6,7 +6,7 @@ class RLSLCacheDirTest < Test::Unit::TestCase
   test "cache_dir returns path" do
     dir = RLSL.cache_dir
     assert_kind_of String, dir
-    assert dir.include?(".cache/rlsl")
+    assert dir.end_with?("rlsl/compiled")
   end
 
   test "CACHE_DIR constant is defined" do

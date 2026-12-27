@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed: compiled shaders that were not used for 30 days are deleted from `~/.cache/rlsl` when a new one is compiled. The folder grew with every change to a shader.
 - Changed: constants with thousands of numbers or vectors, such as the triangles of a mesh, are translated in about a tenth of the time, and with less memory.
 - Added: `fbm(p, octaves)` adds up layers of noise for clouds, smoke, or marble, the same on every target.
 - Added: `RLSL.to_glsl_functions` returns the GLSL of a shader without a main function, to use it in a WebGL page or on Shadertoy.
