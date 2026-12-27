@@ -6,6 +6,20 @@ require_relative "../support/shader_targets"
 class ErrorMessageTest < Test::Unit::TestCase
   include ShaderTargets
 
+  test "errors in a block name the column in the file" do
+    block = proc { |_p, _r, _u| vec3(oops(1.0), 0.0, 0.0) }
+    column = File.readlines(__FILE__)[block.source_location[1] - 1].index("oops") + 1
+    error = assert_raise(RLSL::Prism::SignatureError) { RLSL::Prism::Transpiler.new({}, {}).transpile(block, :c) }
+    assert_include error.message, "#{File.basename(__FILE__)}:#{block.source_location[1]}:#{column}"
+
+    block = proc do |_p, _r, _u|
+      x = 1.0
+      vec3(oops(x), 0.0, 0.0)
+    end
+    error = assert_raise(RLSL::Prism::SignatureError) { RLSL::Prism::Transpiler.new({}, {}).transpile(block, :c) }
+    assert_include error.message, "#{File.basename(__FILE__)}:#{block.source_location[1] + 2}:12"
+  end
+
   test "unknown names come with a hint and their location" do
     {
       "vec3(u.tme)" => 'Unknown uniform field "tme" (did you mean time?) at (shader source):2:6',

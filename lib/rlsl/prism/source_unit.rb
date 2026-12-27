@@ -5,7 +5,7 @@ require_relative "parameter_list"
 
 module RLSL
   module Prism
-    SourceUnit = Struct.new(:params, :body, :source_name, :line_offset, keyword_init: true) do
+    SourceUnit = Struct.new(:params, :body, :source_name, :line_offset, :column_offset, keyword_init: true) do
       class << self
         def from_source(source, source_name: "(shader source)")
           SourceUnitParser.new(source, source_name: source_name).parse
@@ -16,7 +16,8 @@ module RLSL
             params: extract_params(block),
             body: block.body&.slice.to_s.strip,
             source_name: source_name,
-            line_offset: block.body ? block.body.location.start_line - 1 : block.location.start_line - 1
+            line_offset: block.body ? block.body.location.start_line - 1 : block.location.start_line - 1,
+            column_offset: block.body ? block.body.location.start_column : 0
           )
         end
 
@@ -28,7 +29,7 @@ module RLSL
       end
 
       def without_params
-        self.class.new(params: [], body: body, source_name: source_name, line_offset: line_offset)
+        self.class.new(params: [], body: body, source_name: source_name, line_offset: line_offset, column_offset: column_offset)
       end
 
       def to_source

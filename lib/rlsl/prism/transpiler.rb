@@ -119,7 +119,8 @@ module RLSL
           uniforms: @uniforms,
           params: unit.params,
           source_name: unit.source_name,
-          line_offset: unit.line_offset
+          line_offset: unit.line_offset,
+          column_offset: unit.column_offset
         )
         visitor.parse(unit.body)
       end

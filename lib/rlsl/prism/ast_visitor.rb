@@ -40,6 +40,7 @@ module RLSL
         @uniforms = context[:uniforms] || {}
         @source_name = context[:source_name] || "(shader source)"
         @line_offset = context[:line_offset].to_i
+        @column_offset = context[:column_offset].to_i
         params = context[:params] || []
         @scope_context = ScopeContext.new(params: params)
         positional_types = params.each_with_index.to_h do |name, index|
@@ -191,10 +192,13 @@ module RLSL
       end
 
       def source_location(prism_location)
+        # The body of a block begins in the middle of its first line.
+        column = prism_location.start_column + 1
+        column += @column_offset if prism_location.start_line == 1
         RLSL::SourceLocation.new(
           source_name: @source_name,
           line: @line_offset + prism_location.start_line,
-          column: prism_location.start_column + 1
+          column: column
         )
       end
     end
