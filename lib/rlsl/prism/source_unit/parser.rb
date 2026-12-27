@@ -48,10 +48,10 @@ module RLSL
 
       def validate_body!(body_source, line_offset)
         return if body_source.to_s.strip.empty?
+        # This check builds no nodes.
+        return if ::Prism.parse_success?(body_source)
 
         parsed = ::Prism.parse(body_source)
-        return if parsed.success?
-
         error = RLSL::ParseError.new("Unable to parse source unit body: #{parsed.errors.map(&:message).join(', ')}")
         location = parsed.errors.first&.location
         if location
