@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.7.0 - 2026-12-28
 
 - Fixed: errors in the first line of a block name the right column.
 - Changed: compiled shaders that were not used for 30 days are deleted from `~/.cache/rlsl` when a new one is compiled. The folder grew with every change to a shader.
