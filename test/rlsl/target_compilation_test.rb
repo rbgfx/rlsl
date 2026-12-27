@@ -17,6 +17,54 @@ class TargetCompilationTest < Test::Unit::TestCase
     end
   end
 
+  test "GLSL functions compile in a WebGL program" do
+    require_command!("glslangValidator", "REQUIRE_GLSL_COMPILER")
+
+    arrays = RLSL::ShaderBuilder.new(:arrays)
+    arrays.uniforms do
+      float :gain
+      sampler2D :albedo
+      sampler2D :unused
+    end
+    arrays.functions { define :pick, returns: :vec3, params: { index: :int } }
+    arrays.helpers_source(<<~RUBY)
+      WEIGHTS = [0.25, 1, 0.25]
+      COLORS = [vec3(1.0, 0.0, 0.0), vec3(0.5)]
+
+      def pick(index)
+        COLORS[index] * WEIGHTS[index] * u.gain
+      end
+    RUBY
+    arrays.fragment_source(<<~RUBY)
+      offsets = [vec2(0.0, 1.0), vec2(1.0, 0.0)]
+      grid = Array.new(4, 0.5)
+      sum = vec3(0.0)
+      2.times { |i| sum += pick(i) + texture(u.albedo, offsets[i]).rgb * grid[i] }
+      sum + noise(frag_coord)
+    RUBY
+    [arrays, tuple_builder, regression_builder].each do |builder|
+      code = builder.build_glsl_functions(textures: { albedo: "channel", unused: "nothing" })
+      assert_not_include code, "nothing"
+      program = <<~GLSL
+        #version 300 es
+        precision highp float;
+        precision highp int;
+        uniform sampler2D channel;
+        out vec4 color;
+        #{code}
+        void main() {
+          u.resolution = vec2(1.0);
+          color = vec4(shader_fragment(gl_FragCoord.xy, u.resolution), 1.0);
+        }
+      GLSL
+      with_shader_file("functions.frag", program) { |path| assert_command_success("glslangValidator", path) }
+    end
+    assert_include arrays.build_glsl_functions, "uniform sampler2D albedo;"
+    with_shader_file("arrays.comp", arrays.build_glsl_shader) do |path, directory|
+      assert_command_success("glslangValidator", "-V", path, "-o", File.join(directory, "arrays.spv"))
+    end
+  end
+
   test "generated WGSL passes Naga validation" do
     require_command!("naga", "REQUIRE_WGSL_COMPILER")
 

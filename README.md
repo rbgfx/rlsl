@@ -116,6 +116,35 @@ wgsl_code = RLSL.to_wgsl(:my_shader) do
 end
 ```
 
+### Use the shader in another GLSL program
+
+`RLSL.to_glsl` writes a compute shader. `RLSL.to_glsl_functions` returns only the functions, for example for a fragment shader in WebGL 2. Set the global variable `u`, and call `shader_fragment`:
+
+```ruby
+functions = RLSL.to_glsl_functions(:waves) do
+  uniforms { float :time }
+
+  fragment do |frag_coord, resolution, u|
+    vec3(sin(frag_coord.x / resolution.x * 20.0 + u.time) * 0.5 + 0.5)
+  end
+end
+
+webgl = <<~GLSL
+  #version 300 es
+  precision highp float;
+  uniform vec2 size;
+  uniform float seconds;
+  out vec4 color;
+  #{functions}
+  void main() {
+    u = ShaderUniforms(size, seconds);
+    color = vec4(shader_fragment(gl_FragCoord.xy - 0.5, size), 1.0);
+  }
+GLSL
+```
+
+The fields of `ShaderUniforms` are the resolution and then the uniforms in their order. Textures become `uniform sampler2D` declarations. `textures: { photo: "iChannel0" }` reads a sampler that the program already has.
+
 ### Generate MSL (Metal)
 
 ```ruby

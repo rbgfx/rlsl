@@ -92,6 +92,10 @@ module RLSL
       build_service.build_glsl_shader(version: version)
     end
 
+    def build_glsl_functions(textures: {})
+      build_service.build_glsl_functions(textures: textures)
+    end
+
     def transpile_fragment(target)
       build_service.transpile_fragment(target)
     end

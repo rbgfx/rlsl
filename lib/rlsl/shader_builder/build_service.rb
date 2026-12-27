@@ -34,12 +34,11 @@ module RLSL
       end
 
       def build_glsl_shader(version: "450")
-        GLSL::Translator.new(
-          @definition.uniforms,
-          *translation_sources(:glsl),
-          version: version,
-          name: @name
-        ).translate
+        glsl_translator(version: version).translate
+      end
+
+      def build_glsl_functions(textures: {})
+        glsl_translator.translate_functions(textures: textures)
       end
 
       def transpile_fragment(target)
@@ -55,6 +54,10 @@ module RLSL
       end
 
       private
+
+      def glsl_translator(**options)
+        GLSL::Translator.new(@definition.uniforms, *translation_sources(:glsl), name: @name, **options)
+      end
 
       def generate_c_code(sources, extension_name: @name)
         helpers_code, fragment_code = sources

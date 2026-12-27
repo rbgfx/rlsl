@@ -56,6 +56,16 @@ module RLSL
           true
         end
 
+        # WebGL has no initializers in braces.
+        def emit_array_literal(node, **)
+          element_type = TypeShapes.element_type(node.type)
+          "#{type_name(element_type)}[](#{node.elements.map { |element| emit_typed_argument(element, element_type) }.join(", ")})"
+        end
+
+        def emit_for_static_init(node, _for_static_init)
+          emit(node)
+        end
+
         # GLSL leaves % undefined for negative operands, while division is
         # defined to truncate as it does on the other targets.
         def emit_binary_op(node)

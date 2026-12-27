@@ -48,6 +48,10 @@ module RLSL
       build_shader(name, &block).build_glsl_shader(version: version)
     end
 
+    def to_glsl_functions(name, textures: {}, &block)
+      build_shader(name, &block).build_glsl_functions(textures: textures)
+    end
+
     def cache_dir
       @cache_dir ||= begin
         path = File.join(cache_root, CACHE_DIR)

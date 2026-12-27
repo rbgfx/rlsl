@@ -9,6 +9,7 @@ module RLSL
   def self.to_msl: (Symbol | String name) { (?) [self: ShaderBuilder] -> untyped } -> String
   def self.to_wgsl: (Symbol | String name) { (?) [self: ShaderBuilder] -> untyped } -> String
   def self.to_glsl: (Symbol | String name, ?version: String) { (?) [self: ShaderBuilder] -> untyped } -> String
+  def self.to_glsl_functions: (Symbol | String name, ?textures: Hash[Symbol, String]) { (?) [self: ShaderBuilder] -> untyped } -> String
   def self.cache_dir: () -> String
 
   class SourceLocation < Struct[untyped]
@@ -52,6 +53,7 @@ module RLSL
     def build_metal_shader: () -> MSL::Shader
     def build_wgsl_shader: () -> String
     def build_glsl_shader: (?version: String) -> String
+    def build_glsl_functions: (?textures: Hash[Symbol, String]) -> String
   end
 
   class UniformContext
