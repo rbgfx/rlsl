@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module RLSL
-  # The functions behind the built-in noise, voronoi, and hsv. They are written in RLSL, so every target computes the same values.
+  # The functions behind the built-in noise, fbm, voronoi, and hsv. They are written in RLSL, so every target computes the same values.
   module Library
     CELL = { rlsl_noise_cell: { returns: :float, params: { x: :int, y: :int, z: :int } } }.freeze
 
@@ -51,6 +51,40 @@ module RLSL
           f.y
         )
         mix(near, far, f.z)
+      end
+    RUBY
+
+    FBM = {
+      rlsl_fbm_vec2: { returns: :float, params: { p: :vec2, octaves: :int } },
+      rlsl_fbm_vec3: { returns: :float, params: { p: :vec3, octaves: :int } }
+    }.freeze
+
+    # Turning the position between the layers hides the grid of the noise.
+    FBM_SOURCE = <<~RUBY
+      def rlsl_fbm_vec2(p, octaves)
+        sum = 0.0
+        total = 0.0
+        strength = 0.5
+        octaves.times do |i|
+          sum += strength * rlsl_noise_vec2(p)
+          total += strength
+          strength *= 0.5
+          p = vec2(1.6 * p.x + 1.2 * p.y, 1.6 * p.y - 1.2 * p.x) + 17.0
+        end
+        sum / max(total, 0.5)
+      end
+
+      def rlsl_fbm_vec3(p, octaves)
+        sum = 0.0
+        total = 0.0
+        strength = 0.5
+        octaves.times do |i|
+          sum += strength * rlsl_noise_vec3(p)
+          total += strength
+          strength *= 0.5
+          p = vec3(1.6 * p.x + 1.2 * p.y, 1.6 * p.y - 1.2 * p.x, 2.0 * p.z) + 17.0
+        end
+        sum / max(total, 0.5)
       end
     RUBY
 
@@ -125,8 +159,9 @@ module RLSL
 
     # The names in a shader that need the functions.
     PARTS = {
-      /rlsl_(?:noise|voronoi)_vec/ => [CELL, CELL_SOURCE],
-      /rlsl_noise_vec/ => [NOISE, NOISE_SOURCE],
+      /rlsl_(?:noise|fbm|voronoi)_vec/ => [CELL, CELL_SOURCE],
+      /rlsl_(?:noise|fbm)_vec/ => [NOISE, NOISE_SOURCE],
+      /rlsl_fbm_vec/ => [FBM, FBM_SOURCE],
       /rlsl_voronoi_vec/ => [VORONOI, VORONOI_SOURCE],
       /rlsl_hsv/ => [HSV, HSV_SOURCE]
     }.freeze
@@ -140,7 +175,7 @@ module RLSL
       PARTS.filter_map do |name, (functions, code)|
         next if sources.none? { |source| source.match?(name) }
 
-        known = CELL.merge(functions)
+        known = CELL.merge(NOISE, functions)
         @code[[target, name]] ||= Prism::Transpiler.new({}, known).transpile_helpers_source(code, target, known)
       end.join("\n")
     end

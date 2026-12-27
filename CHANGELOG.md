@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: `fbm(p, octaves)` adds up layers of noise for clouds, smoke, or marble, the same on every target.
 - Added: `RLSL.to_glsl_functions` returns the GLSL of a shader without a main function, to use it in a WebGL page or on Shadertoy.
 - Changed: arrays in GLSL are written as `float[](0.25, 0.5)`, which WebGL accepts too. The braces did not compile there.
 - Changed: the error for a helper without a signature shows the `define` line to write, with the names of its parameters.
