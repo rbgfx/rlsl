@@ -199,11 +199,18 @@ module RLSL
 
         visits :visit_array_literal
 
-        def initialize(elements, type = nil)
+        # With rows from NumberTables, elements holds only a sample of them.
+        def initialize(elements, type = nil, rows: nil)
           super()
           @elements = elements
           @type = type
+          @rows = rows
         end
+
+        def length = (@rows || @elements).length
+
+        # Joins the code that the block returns for each element.
+        def write(&block) = @rows ? @rows.write(yield(@elements.first)) : @elements.map(&block).join(", ")
 
         # One element of each shape when all are numbers or vectors of numbers, and otherwise every element. What holds for
         # the shape of an element holds for all of the same shape, so tables with thousands of rows are checked at once.

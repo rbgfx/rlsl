@@ -67,10 +67,8 @@ module RLSL
           if node.initializer.is_a?(IR::ArrayLiteral)
             element_type_symbol = TypeShapes.element_type(node.type) || :float
             element_type = type_name(element_type_symbol)
-            size = node.initializer.elements.length
-            values = node.initializer.elements.map do |element|
-              emit_typed_argument(element, element_type_symbol)
-            end.join(", ")
+            size = node.initializer.length
+            values = node.initializer.write { |element| emit_typed_argument(element, element_type_symbol) }
             return "var #{name}: array<#{element_type}, #{size}> = array<#{element_type}, #{size}>(#{values})"
           end
 
@@ -222,10 +220,8 @@ module RLSL
           if node.initializer.is_a?(IR::ArrayLiteral)
             element_type_symbol = node.element_type || TypeShapes.element_type(node.initializer.type) || :float
             element_type = type_name(element_type_symbol)
-            size = node.array_size || node.initializer.elements.length
-            values = node.initializer.elements.map do |element|
-              emit_typed_argument(element, element_type_symbol)
-            end.join(", ")
+            size = node.array_size || node.initializer.length
+            values = node.initializer.write { |element| emit_typed_argument(element, element_type_symbol) }
             prefix = global_keyword(node)
             return "#{prefix} #{variable_name(node.name)}: array<#{element_type}, #{size}> = array<#{element_type}, #{size}>(#{values})"
           end

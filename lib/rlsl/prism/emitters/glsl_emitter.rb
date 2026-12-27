@@ -59,7 +59,7 @@ module RLSL
         # WebGL has no initializers in braces.
         def emit_array_literal(node, **)
           element_type = TypeShapes.element_type(node.type)
-          "#{type_name(element_type)}[](#{node.elements.map { |element| emit_typed_argument(element, element_type) }.join(", ")})"
+          "#{type_name(element_type)}[](#{node.write { |element| emit_typed_argument(element, element_type) }})"
         end
 
         def emit_for_static_init(node, _for_static_init)

@@ -111,6 +111,10 @@ module RLSL
         def visit_array(node)
           raise UnsupportedSyntaxError, "An array needs at least one element" if node.elements.empty?
 
+          first = node.elements.first
+          table = @number_tables[first.name] if first.is_a?(::Prism::CallNode)
+          return table if table
+
           elements = node.elements.map { |elem| normalize_expression(visit(elem)) }
           IR::ArrayLiteral.new(elements)
         end

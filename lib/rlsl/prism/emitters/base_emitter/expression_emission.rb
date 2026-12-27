@@ -13,7 +13,7 @@ module RLSL
             if node.initializer.is_a?(IR::ArrayLiteral)
               value = emit(node.initializer)
               element_type = type_name(TypeShapes.element_type(node.type) || :float)
-              return "#{element_type} #{name}[#{node.initializer.elements.length}] = #{value}"
+              return "#{element_type} #{name}[#{node.initializer.length}] = #{value}"
             end
 
             value = emit(node.initializer)

@@ -78,6 +78,19 @@ class ArrayTest < Test::Unit::TestCase
     assert_rendered_color([0.5, 0.75, 0.75], builder)
   end
 
+  test "large tables of numbers give the same code and lines as other arrays" do
+    [%w[3 -7], %w[0.5 -1.25e-06], ["vec2(0.5, -1.0)", "vec2( 2.5,3.0 )"], ["vec4(0.0, 1.0, 2.0, 3.0)", "vec4(-1.5, 0.25, 4.0, 1.0)"]].each do |rows|
+      # Tables with a comma at the end are parsed like all other code.
+      table, other = ["", ","].map { |comma| "TABLE = [\n  #{(rows * 50).join(",\n  ")}#{comma}\n]\nLAST = " }
+      RLSL::Prism::Transpiler::TARGETS.each_key do |target|
+        codes = [table, other].map { |source| RLSL::Prism::Transpiler.new.transpile_helpers_source("#{source}2.0", target).gsub(/\s/, "") }
+        assert_equal codes.last, codes.first
+      end
+      error = assert_raise(RLSL::Prism::SignatureError) { RLSL::Prism::Transpiler.new.transpile_helpers_source("#{table}MISSING", :c) }
+      assert_include error.message, ":103"
+    end
+  end
+
   test "arrays that a target cannot represent are rejected" do
     {
       "a = [0.0]\na[1] = 1.0" => "Index 1 is outside an array of 1 elements",

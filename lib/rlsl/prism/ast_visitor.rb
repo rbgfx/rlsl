@@ -4,6 +4,7 @@ require "prism"
 require "set"
 
 require_relative "node_traversal"
+require_relative "number_tables"
 require_relative "errors"
 require_relative "parameter_list"
 require_relative "ruby_hints"
@@ -56,8 +57,9 @@ module RLSL
       end
 
       def parse(source)
+        @number_tables = NumberTables.new(source)
         # Prism 2 follows the running Ruby by default, where it is a method call before Ruby 3.4.
-        result = ::Prism.parse(source, version: "latest")
+        result = ::Prism.parse(@number_tables.source, version: "latest")
 
         unless result.success?
           errors = result.errors.map(&:message).join(", ")

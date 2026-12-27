@@ -44,13 +44,13 @@ module RLSL
 
           def emit_array_literal(node, for_static_init: false)
             element_type = TypeShapes.element_type(node.type)
-            elements = node.elements.map do |element|
+            elements = node.write do |element|
               if for_static_init
                 emit_for_static_init(element, true)
               else
                 emit_typed_argument(element, element_type)
               end
-            end.join(", ")
+            end
             "{#{elements}}"
           end
 
@@ -113,7 +113,7 @@ module RLSL
 
             if node.initializer.is_a?(IR::ArrayLiteral)
               elem_type = type_name(node.element_type || :float)
-              size = node.array_size || node.initializer.elements.length
+              size = node.array_size || node.initializer.length
               elements = emit_array_literal(node.initializer, for_static_init: true)
               "#{prefix}#{elem_type} #{variable_name(node.name)}[#{size}] = #{elements}"
             else

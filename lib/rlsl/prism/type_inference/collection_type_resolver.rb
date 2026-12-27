@@ -18,7 +18,7 @@ module RLSL
 
         raise SignatureError, "Nested arrays are not supported; use one array and compute the index" if TypeShapes.array?(element_type)
 
-        TypeShapes.array(element_type, node.elements.length)
+        TypeShapes.array(element_type, node.length)
       end
 
       def resolve_array_index(node)
@@ -33,7 +33,7 @@ module RLSL
 
       def resolve_global_decl(node)
         if node.initializer.is_a?(IR::ArrayLiteral)
-          node.array_size ||= node.initializer.elements.length
+          node.array_size ||= node.initializer.length
           node.element_type ||= TypeShapes.element_type(node.initializer.type)
           return TypeShapes.array(node.element_type, node.array_size)
         end
