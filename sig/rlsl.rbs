@@ -1,0 +1,107 @@
+module RLSL
+  VERSION: String
+
+  type type_name = :float | :vec2 | :vec3 | :vec4 | :int | :bool | :mat2 | :mat3 | :mat4 | :sampler2D
+
+  # The blocks describe a shader with the methods of ShaderBuilder.
+  def self.define: (Symbol | String name) { (?) [self: ShaderBuilder] -> untyped } -> CompiledShader
+  def self.define_metal: (Symbol | String name) { (?) [self: ShaderBuilder] -> untyped } -> MSL::Shader
+  def self.to_msl: (Symbol | String name) { (?) [self: ShaderBuilder] -> untyped } -> String
+  def self.to_wgsl: (Symbol | String name) { (?) [self: ShaderBuilder] -> untyped } -> String
+  def self.to_glsl: (Symbol | String name, ?version: String) { (?) [self: ShaderBuilder] -> untyped } -> String
+  def self.cache_dir: () -> String
+
+  class SourceLocation < Struct[untyped]
+    attr_accessor source_name: String?
+    attr_accessor line: Integer
+    attr_accessor column: Integer
+  end
+
+  class Error < StandardError
+    attr_reader source_location: SourceLocation?
+  end
+
+  class InternalError < Error
+  end
+
+  class ParseError < Error
+  end
+
+  class TranslationError < Error
+  end
+
+  class CompilationError < Error
+  end
+
+  class UniformValueError < ArgumentError
+  end
+
+  class ShaderBuilder
+    attr_reader name: untyped
+    def initialize: (Symbol | String name) -> void
+    # Declares the uniforms with a block, or returns them.
+    def uniforms: () -> Hash[Symbol, Symbol]
+                | () { (?) [self: UniformContext] -> untyped } -> untyped
+    def functions: () { (?) [self: FunctionContext] -> untyped } -> untyped
+    # The blocks hold shader code, which RLSL translates and never calls. With :c they return C code.
+    def helpers: (?Symbol | String mode) { (?) -> untyped } -> untyped
+    def helpers_source: (String source) -> untyped
+    def fragment: (?Symbol | String mode) { (?) -> untyped } -> untyped
+    def fragment_source: (String source) -> untyped
+    def compile_and_load: () -> CompiledShader
+    def build_metal_shader: () -> MSL::Shader
+    def build_wgsl_shader: () -> String
+    def build_glsl_shader: (?version: String) -> String
+  end
+
+  class UniformContext
+    attr_reader uniforms: Hash[Symbol, Symbol]
+    def float: (Symbol | String name) -> untyped
+    def vec2: (Symbol | String name) -> untyped
+    def vec3: (Symbol | String name) -> untyped
+    def vec4: (Symbol | String name) -> untyped
+    def int: (Symbol | String name) -> untyped
+    def bool: (Symbol | String name) -> untyped
+    def mat2: (Symbol | String name) -> untyped
+    def mat3: (Symbol | String name) -> untyped
+    def mat4: (Symbol | String name) -> untyped
+    def sampler2D: (Symbol | String name) -> untyped
+  end
+
+  class FunctionContext
+    attr_reader functions: Hash[Symbol, untyped]
+    def define: (Symbol | String name, returns: type_name | Array[type_name], ?params: Hash[Symbol, type_name] | Hash[String, type_name]) -> untyped
+    def float: (*Symbol | String names) -> untyped
+    def vec2: (*Symbol | String names) -> untyped
+    def vec3: (*Symbol | String names) -> untyped
+    def vec4: (*Symbol | String names) -> untyped
+    def int: (*Symbol | String names) -> untyped
+    def bool: (*Symbol | String names) -> untyped
+    def mat2: (*Symbol | String names) -> untyped
+    def mat3: (*Symbol | String names) -> untyped
+    def mat4: (*Symbol | String names) -> untyped
+    def sampler2D: (*Symbol | String names) -> untyped
+  end
+
+  class RuntimeShader
+    attr_reader name: untyped
+    attr_reader uniform_types: Hash[Symbol, Symbol?]
+    attr_reader uniform_names: Array[Symbol]
+    def metal?: () -> bool
+  end
+
+  class CompiledShader < RuntimeShader
+    # Writes BGRA bytes into the buffer.
+    def render: (String buffer, Integer width, Integer height, ?Hash[Symbol, untyped] | Hash[String, untyped] uniforms) -> untyped
+  end
+
+  module MSL
+    class Shader < RuntimeShader
+      attr_reader msl_source: String
+      # The handle is a window of Metaco.
+      def render: (untyped handle, Integer width, Integer height, ?Hash[Symbol, untyped] uniforms) -> untyped
+      def prepare: (untyped handle) -> self
+      def render_metal: (untyped handle, Integer width, Integer height, ?Hash[Symbol, untyped] uniforms, ?textures: Hash[Symbol, untyped] | Hash[String, untyped], ?present: boolish) -> untyped
+    end
+  end
+end

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Changed: the error for a helper without a signature shows the `define` line to write, with the names of its parameters.
+- Added: RBS signatures.
 
 ## 1.6.0 - 2026-12-26
 
