@@ -114,8 +114,13 @@ module RLSL
           stdout, stderr, status = Open3.capture3(*args, chdir: chdir)
           return if status.success?
 
+          compiler = Shellwords.split(RbConfig::CONFIG["CC"]).first
+          raise Errno::ENOENT, compiler if system(compiler, "--version", out: File::NULL, err: File::NULL).nil?
+
           output = [stdout, stderr].reject(&:empty?).join("\n")
           raise RLSL::CompilationError, "#{args.first} failed for #{@shader_name}:\n#{output}"
+        rescue Errno::ENOENT
+          raise RLSL::CompilationError, "compiling shaders needs make and a C compiler, as gems with C code do; install them with `xcode-select --install` on macOS, or `apt install build-essential` on Debian and Ubuntu"
         end
 
         if defined?(Bundler) && Bundler.respond_to?(:with_unbundled_env)

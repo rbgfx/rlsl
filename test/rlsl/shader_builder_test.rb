@@ -111,6 +111,14 @@ class ShaderBuilderCoreTest < Test::Unit::TestCase
     end
   end
 
+  test "names what to install when make is missing" do
+    Dir.mktmpdir do |cache_dir|
+      compiler = RLSL::ShaderBuilder::NativeExtensionCompiler.new(:tools, cache_dir: cache_dir, make_command: "no-such-make")
+      error = assert_raise(RLSL::CompilationError) { compiler.build("void Init_tools(void) {}") }
+      assert_match(/\Acompiling shaders needs make and a C compiler.*build-essential/, error.message)
+    end
+  end
+
   test "memoizes the build service until the definition changes" do
     builder = RLSL::ShaderBuilder.new(:memoized)
     first = builder.send(:build_service)
