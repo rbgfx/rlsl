@@ -50,7 +50,7 @@ $ gem install rlsl
 
 - Ruby >= 3.1.0
 - [Prism](https://github.com/ruby/prism) >= 1.0.0 (for Ruby parsing)
-- A working Ruby C-extension toolchain for `RLSL.define` (`make` is selected from Ruby's `RbConfig`). Compiled shaders are kept in `~/.cache/rlsl`, or in `$XDG_CACHE_HOME/rlsl`, until nobody used them for 30 days.
+- A working Ruby C-extension toolchain for `RLSL.define` (`make` is selected from Ruby's `RbConfig`). Compiled shaders are kept in `~/.cache/rlsl`, or in `$XDG_CACHE_HOME/rlsl`, until nobody used them for 30 days. Without permission to write there, they last as long as the process.
 
 The test matrix covers supported Ruby releases on Ubuntu, macOS, and Windows, and runs a dedicated compatibility job against the declared Prism 1.0.0 lower bound. Metal runtime execution is macOS-only. GLSL, WGSL, and MSL source generation is platform-independent.
 

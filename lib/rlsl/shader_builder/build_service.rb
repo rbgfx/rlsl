@@ -17,7 +17,12 @@ module RLSL
         c_code = generate_c_code(sources, extension_name: extension_name)
         artifact = compiler.build(c_code, ext_name: extension_name)
 
-        require artifact.file
+        begin
+          require artifact.file
+        rescue LoadError
+          artifact = compiler.build(c_code, ext_name: extension_name, again: true)
+          require artifact.file
+        end
         CompiledShader.new(@name, artifact.ext_name, @definition.uniforms)
       end
 

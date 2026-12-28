@@ -57,6 +57,17 @@ module RLSL
         path = File.join(cache_root, CACHE_DIR)
         FileUtils.mkdir_p(path)
         path
+      rescue Errno::EACCES, Errno::EROFS, Errno::EPERM
+        temporary_cache_dir
+      end
+    end
+
+    # A container often has no folder for the cache that the user may write to. This folder lasts as long as the process,
+    # and no other user can put a file into it.
+    def temporary_cache_dir
+      @temporary_cache_dir ||= Dir.mktmpdir("rlsl").tap do |path|
+        owner = Process.pid
+        at_exit { FileUtils.rm_rf(path) if Process.pid == owner }
       end
     end
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: shaders compile when the user may not write to the cache, for example in a container with a read-only file system. They use compiled shaders of the cache, or a temporary folder.
+- Fixed: a damaged file in the cache, for example after a full disk, is compiled again. It raised a `LoadError` until someone deleted it.
+
 ## 1.7.0 - 2026-12-28
 
 - Fixed: errors in the first line of a block name the right column.

@@ -28,7 +28,8 @@ module RLSL
         @fast_math = fast_math
       end
 
-      def build(c_code, ext_name: nil)
+      # With again, it replaces a compiled shader that does not load.
+      def build(c_code, ext_name: nil, again: false)
         resolved_ext_name = ext_name || declared_extension_name(c_code) || extension_name_for(c_code)
         artifact = artifact_for(c_code, ext_name: resolved_ext_name)
         FileUtils.mkdir_p(artifact.directory)
@@ -36,12 +37,18 @@ module RLSL
         File.open(lock_path, "w") do |lock|
           lock.flock(File::LOCK_EX)
           FileUtils.touch(lock_path)
-          next if File.exist?(artifact.file)
+          next if File.exist?(artifact.file) && !again
 
           compile(artifact, c_code)
           delete_unused
         end
         artifact
+      rescue Errno::EACCES, Errno::EROFS, Errno::EPERM
+        return artifact if File.exist?(artifact.file) && !again
+        raise if @cache_dir == RLSL.temporary_cache_dir
+
+        @cache_dir = RLSL.temporary_cache_dir
+        retry
       end
 
       def extension_name_for(c_code)
@@ -68,6 +75,8 @@ module RLSL
       end
 
       def compile(artifact, c_code)
+        # An interrupted compilation leaves files that make takes for finished ones.
+        FileUtils.rm_rf((Dir.children(artifact.directory) - [LOCK_NAME]).map { |name| File.join(artifact.directory, name) })
         File.write(File.join(artifact.directory, "#{artifact.ext_name}.c"), c_code)
         File.write(File.join(artifact.directory, "extconf.rb"), extconf_source(artifact.ext_name))
 
