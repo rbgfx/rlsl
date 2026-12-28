@@ -8,6 +8,8 @@ Rake::TestTask.new(:test) do |t|
   t.libs << "test"
   t.libs << "lib"
   t.test_files = FileList["test/**/*_test.rb"]
+  # The tests wait for the C compiler most of the time. The report of the coverage needs one process.
+  t.options = "--parallel=process" unless ENV["COVERAGE"] == "1"
 end
 
 task default: :test
