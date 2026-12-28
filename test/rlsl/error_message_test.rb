@@ -6,6 +6,18 @@ require_relative "../support/shader_targets"
 class ErrorMessageTest < Test::Unit::TestCase
   include ShaderTargets
 
+  test "RLSL::Error catches wrong uniform values" do
+    caught = begin
+      raise RLSL::UniformValueError, "message"
+    rescue RLSL::CompilationError
+      flunk
+    rescue RLSL::Error => error
+      error
+    end
+    assert_kind_of ArgumentError, caught
+    assert_false RLSL::Error === ArgumentError.new
+  end
+
   test "errors in a block name the column in the file" do
     block = proc { |_p, _r, _u| vec3(oops(1.0), 0.0, 0.0) }
     column = File.readlines(__FILE__)[block.source_location[1] - 1].index("oops") + 1

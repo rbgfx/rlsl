@@ -8,6 +8,9 @@ module RLSL
   end
 
   class Error < StandardError
+    # UniformValueError is a kind of ArgumentError, and `rescue Error` catches it too.
+    def self.===(error) = super || (equal?(Error) && UniformValueError === error)
+
     attr_reader :source_location
 
     def with_source_location(location)

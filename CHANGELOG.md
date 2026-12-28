@@ -6,6 +6,7 @@
 - Changed: without `make` or a C compiler, the error says what to install.
 - Fixed: threads that compile shaders at the same time under Bundler keep the environment variables of the program. It could lose `RUBYOPT` and others for good.
 - Fixed: a damaged file in the cache, for example after a full disk, is compiled again. It raised a `LoadError` until someone deleted it.
+- Fixed: `rescue RLSL::Error` catches `RLSL::UniformValueError` too. It is still a kind of `ArgumentError`.
 
 ## 1.7.0 - 2026-12-28
 
