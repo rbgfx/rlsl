@@ -111,6 +111,16 @@ class ShaderBuilderCoreTest < Test::Unit::TestCase
     end
   end
 
+  test "a compilation does not change the environment of other threads" do
+    Dir.mktmpdir do |cache_dir|
+      before = ENV.to_h
+      compiler = RLSL::ShaderBuilder::NativeExtensionCompiler.new(:threads, cache_dir: cache_dir)
+      compilation = Thread.new { compiler.build("void Init_threads(void) {}") }
+      assert_equal before, ENV.to_h until compilation.join(0.01)
+      assert_path_exist compilation.value.file
+    end
+  end
+
   test "names what to install when make is missing" do
     Dir.mktmpdir do |cache_dir|
       compiler = RLSL::ShaderBuilder::NativeExtensionCompiler.new(:tools, cache_dir: cache_dir, make_command: "no-such-make")
