@@ -101,9 +101,23 @@ module RLSL
           end
 
           def emit_computed_global(node)
-            return "#define #{variable_name(node.name)} (#{emit(node.initializer)})" if module_scope?
+            name = variable_name(node.name)
+            value = emit(node.initializer)
+            if node.initializer.is_a?(IR::ArrayLiteral)
+              type = type_name(node.element_type || :float)
+              size = "[#{node.array_size || node.initializer.length}]"
+              return "#define #{name} ((const #{type}#{size})#{value})" if module_scope?
+            else
+              return "#define #{name} (#{value})" if module_scope?
 
-            "const #{type_name(node.type || :float)} #{variable_name(node.name)} = #{emit(node.initializer)}"
+              type = type_name(node.type || :float)
+            end
+
+            "#{computed_qualifier}#{type} #{name}#{size} = #{value}"
+          end
+
+          def computed_qualifier
+            "const "
           end
 
           def emit_global_decl(node)
@@ -135,7 +149,7 @@ module RLSL
           private
 
           def computed_global?(node)
-            node.is_const && !node.initializer.is_a?(IR::ArrayLiteral) && !static_initializer?(node.initializer)
+            !static_initializer?(node.initializer)
           end
 
           def vector_literal?(node)

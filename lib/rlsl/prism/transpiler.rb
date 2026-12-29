@@ -78,6 +78,7 @@ module RLSL
       def emit(target, compilation:, needs_return: true)
         emitter = resolve_emitter(target, compilation.ir)
         validate_target_capabilities!(compilation.ir, target)
+        validate_helper_constants!(compilation.ir, target) unless needs_return
         ReturnFlowValidator.new.validate!(compilation.ir, needs_return: needs_return)
         emitter.emit(compilation.ir, needs_return: needs_return)
       end
@@ -161,6 +162,28 @@ module RLSL
 
       def validate_target_capabilities!(ir, target)
         TargetCapabilityValidator.new.validate!(ir, target)
+      end
+
+      # The compilers of the targets see these values before a shader runs.
+      def validate_helper_constants!(ir, target)
+        return unless ir.is_a?(IR::Block)
+
+        methods = ir.statements.grep(IR::FunctionDefinition).map(&:name)
+        ir.statements.grep(IR::GlobalDecl).each do |constant|
+          IR::Traversal.each(constant.initializer) do |node|
+            source = case node
+                     when IR::VarRef
+                       node.type == :uniforms ? "a uniform" : (node.name if %i[frag_coord resolution].include?(node.name))
+                     when IR::FuncCall
+                       "a helper on #{target.to_s.upcase}" if %i[glsl wgsl].include?(target.to_sym) && methods.include?(node.name)
+                     end
+            next unless source
+
+            name = "#{'$' unless constant.is_const}#{constant.name}"
+            raise SignatureError.new("#{name} of the helpers cannot come from #{source}; calculate it in the shader or in a method")
+                                .with_source_location(constant.location)
+          end
+        end
       end
 
       def apply_function_signatures(ir, signatures)

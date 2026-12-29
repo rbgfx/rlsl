@@ -192,7 +192,7 @@ class TargetOutputTest < Test::Unit::TestCase
 
   test "constants in a fragment are local" do
     assert_include transpile("EDGE = vec3(u.time)\nEDGE", :msl), "const float3 EDGE = float3(u.time);"
-    assert_include transpile("EDGE = vec3(u.time)\nEDGE", :glsl), "const vec3 EDGE = vec3(u.time);"
+    assert_equal "vec3 EDGE = vec3(u.time);\nreturn EDGE;\n", transpile("EDGE = vec3(u.time)\nEDGE", :glsl)
     assert_include transpile("EDGE = vec3(u.time)\nEDGE", :wgsl), "let EDGE: vec3<f32> = vec3<f32>(u.time);"
     assert_include transpile("EDGE = vec3(1.0)\nEDGE", :wgsl), "const EDGE: vec3<f32> = vec3<f32>(1.0);"
   end

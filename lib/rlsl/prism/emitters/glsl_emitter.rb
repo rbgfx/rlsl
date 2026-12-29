@@ -53,7 +53,12 @@ module RLSL
         end
 
         def static_initializer?(_node)
-          true
+          module_scope? || super
+        end
+
+        # WebGL has only constant expressions behind const.
+        def computed_qualifier
+          ""
         end
 
         # WebGL has no initializers in braces.

@@ -8,6 +8,7 @@ module RLSL
         @lookup = lookup
         @register = register
         @constants = constants
+        @declared = Set.new
         @collection_type_resolver = collection_type_resolver
       end
 
@@ -41,6 +42,11 @@ module RLSL
         @infer.call(node.initializer) if node.initializer
         reject_mixed!(node.initializer)
         node.type ||= @collection_type_resolver.resolve_global_decl(node)
+        if @declared.include?(node.name) && @lookup.call(node.name)
+          raise SignatureError, "Cannot assign #{'$' unless node.is_const}#{node.name} again; use a local variable"
+        end
+
+        @declared << node.name
         @register.call(node.name, node.type) if node.type
         @constants << node.name
         node

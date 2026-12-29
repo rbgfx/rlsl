@@ -9,6 +9,9 @@
 - Fixed: `rescue RLSL::Error` catches `RLSL::UniformValueError` too. It is still a kind of `ArgumentError`.
 - Fixed: `z, w = 0, 1` with a float `z` gives WGSL that compiles, also when a helper or an array has the whole numbers.
 - Fixed: C code with a comment inside a call, such as `sinf(x /* angle */)`, is translated to GLSL and MSL. It raised `Unbalanced delimiter`.
+- Fixed: constants and `$variables` that are calculated in the shader, such as `EDGE = u.time * 0.5` or `POINTS = [frag_coord.x, 1.0]`, compile on every target. C refused arrays of them, and WebGL all of them.
+- Fixed: a second `$gain = 1.0` is an error with its line. The C compiler refused it, and inside of a condition it changed nothing.
+- Changed: a constant of the helpers that comes from a uniform is an error with its line instead of one of the C compiler.
 - Changed: a whole number that needs more than 32 bits is an error. The C code cut it off, and the other targets did not compile.
 
 ## 1.7.0 - 2026-12-28

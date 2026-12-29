@@ -39,6 +39,9 @@ class TargetCompilationTest < Test::Unit::TestCase
       offsets = [vec2(0.0, 1.0), vec2(1.0, 0.0)]
       grid = Array.new(4, 0.5)
       sum = vec3(0.0)
+      EDGES = [frag_coord.x, 1.0]
+      $gain = EDGES[0] * 0.5
+      sum += vec3($gain)
       2.times { |i| sum += pick(i) + texture(u.albedo, offsets[i]).rgb * grid[i] }
       sum + noise(frag_coord)
     RUBY
