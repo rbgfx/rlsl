@@ -23,6 +23,10 @@ module RLSL
       end
 
       def infer_literal(node)
+        if node.type == :int && !node.value.between?(-2**31, 2**32 - 1)
+          raise SignatureError, "#{node.value} does not fit in the 32 bits of an integer; write #{node.value}.0 for a float"
+        end
+
         node
       end
 

@@ -7,34 +7,37 @@ module RLSL
   class BaseTranslator
     class CodeRewriter
       IDENTIFIER_PATTERN = /[A-Za-z_][A-Za-z0-9_]*/
+      # Stands for a comment, a string, or a directive while the code around it is rewritten.
+      PRESERVED = /\x01(\d+)\x01(?=([^\n])?)/
 
       def initialize(code)
         @code = code.to_s
       end
 
       def rewrite(identifier_replacements:, call_rewrites:, removed_identifiers:)
-        rewrite_segment(
-          @code,
+        preserved = []
+        code = CodeScanner.new(@code).each_segment.map do |segment|
+          next segment.text if segment.code?
+
+          preserved << segment
+          "\x01#{preserved.length - 1}\x01"
+        end.join
+        rewritten = rewrite_code(
+          code,
           identifier_replacements: stringify_keys(identifier_replacements),
           call_rewrites: stringify_keys(call_rewrites),
           removed_identifiers: Array(removed_identifiers).map(&:to_s)
         )
+        rewritten.gsub(PRESERVED) do
+          segment = preserved[$1.to_i]
+          # The arguments are joined on one line, where a line comment would hide what follows.
+          segment.type == :line_comment && $2 ? "#{segment.text}\n" : segment.text
+        end
       end
 
       private
 
-      def rewrite_segment(segment, identifier_replacements:, call_rewrites:, removed_identifiers:)
-        CodeScanner.new(segment).each_segment.map do |code_segment|
-          code_segment.code? ? rewrite_code_segment(
-            code_segment.text,
-            identifier_replacements: identifier_replacements,
-            call_rewrites: call_rewrites,
-            removed_identifiers: removed_identifiers
-          ) : code_segment.text
-        end.join
-      end
-
-      def rewrite_code_segment(segment, identifier_replacements:, call_rewrites:, removed_identifiers:)
+      def rewrite_code(segment, identifier_replacements:, call_rewrites:, removed_identifiers:)
         output = +""
         index = 0
 
@@ -46,7 +49,7 @@ module RLSL
             if call_rewrites.key?(identifier) && segment[call_index] == "("
               arguments_source, closing_index = CallParser.extract_group(segment, call_index)
               rewritten_args = CallParser.split_arguments(arguments_source).map do |argument|
-                rewrite_segment(
+                rewrite_code(
                   argument,
                   identifier_replacements: identifier_replacements,
                   call_rewrites: call_rewrites,

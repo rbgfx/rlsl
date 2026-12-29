@@ -58,6 +58,69 @@ class BaseTranslatorTranslationTest < Test::Unit::TestCase
     assert_include result, "replaced_func(z)"
   end
 
+  test "calls are rewritten around the comments and strings between their arguments" do
+    fragment = <<~C
+      return vec3_new(sinf(1.0 /* the angle, in ( radians */), 0.0, // green
+        cosf(0.5) // blue
+      );
+    C
+    shader = RLSL.to_glsl(:commented) { fragment(:c) { fragment } }
+
+    assert_include shader, <<~GLSL.gsub(/^(?=.)/, "    ")
+      return vec3(sin(1.0 /* the angle, in ( radians */), 0.0, // green
+        cos(0.5) // blue
+      );
+    GLSL
+    assert_equal "a(/* no arguments */)", rewrite("test_func(/* no arguments */)").sub("replaced_func", "a")
+    assert_equal "replaced_func(a // first\n, b)", rewrite("test_func(a // first\n , b)")
+    assert_equal 'replaced_func(",)", b)', rewrite('test_func(",)", b)')
+  end
+
+  test "strings end at the first quote that has no backslash" do
+    assert_equal %q("test_func(1)\\"test_func(2)" replaced_func(3)), rewrite(%q("test_func(1)\\"test_func(2)" test_func(3)))
+    assert_equal %q("\\\\" replaced_func(1) "\\\\\\"test_func(2)"), rewrite(%q("\\\\" test_func(1) "\\\\\\"test_func(2)"))
+    assert_equal %q('"' replaced_func(1) '"'), rewrite(%q('"' test_func(1) '"'))
+    assert_equal %q("" replaced_func(1)), rewrite(%q("" test_func(1)))
+    assert_raise(ArgumentError) { rewrite("\"\\\"") }
+  end
+
+  test "comments and directives end where C ends them" do
+    assert_equal "/**/ replaced_func(1) /*/ test_func(2) */", rewrite("/**/ test_func(1) /*/ test_func(2) */")
+    assert_equal "/* test_func(1) */replaced_func(2)", rewrite("/* test_func(1) */test_func(2)")
+    assert_equal "// test_func(1)", rewrite("// test_func(1)")
+    assert_equal "#define A test_func(1)", rewrite("#define A test_func(1)")
+    assert_equal "#define A \\\n  test_func(1)\nreplaced_func(2)", rewrite("#define A \\\n  test_func(1)\ntest_func(2)")
+    assert_equal "a;\n \t#define A test_func(1)\nb;", rewrite("a;\n \t#define A test_func(1)\nb;")
+    assert_equal "a # replaced_func(1)", rewrite("a # test_func(1)")
+    assert_equal "a;\nb # replaced_func(1)", rewrite("a;\nb # test_func(1)")
+  end
+
+  test "names what is not closed" do
+    {
+      "/* test_func(1)" => "Unterminated block comment in translation source",
+      "/*/" => "Unterminated block comment in translation source",
+      "\"test_func(1)" => "Unterminated string literal in translation source",
+      "test_func(a, (b)" => "Unbalanced delimiter in translation source"
+    }.each do |source, message|
+      assert_equal message, assert_raise(ArgumentError) { rewrite(source) }.message
+    end
+  end
+
+  test "splits arguments only at commas outside of brackets" do
+    glsl = ->(code) { RLSL.to_glsl(:split) { fragment(:c) { code } } }
+    assert_include glsl.call("vec2_add(f(a, b), c[g(1, 2)])"), "(f(a, b) + c[g(1, 2)])"
+    assert_include glsl.call("sinf  (x) + sinf"), "sin(x) + sinf"
+    [["vec2_add(a)", 1], ["vec2_add(a, b, c)", 3], ["vec2_add()", 0]].each do |code, count|
+      error = assert_raise(ArgumentError) { glsl.call(code) }
+      assert_equal "Expected 2 arguments for + rewrite, got #{count}", error.message
+    end
+  end
+
+  test "generated code is indented without spaces on empty lines" do
+    shader = RLSL.to_glsl(:indented) { fragment(:c) { "float a = 1.0;\n\n  float b = a;" } }
+    assert_include shader, "{\n    float a = 1.0;\n\n      float b = a;\n}"
+  end
+
   test "translate leaves block comments unchanged" do
     translator = BaseTranslatorTestTranslator.new({}, "/* int should stay test_func(a) */", "int y = 2;")
     result = translator.translate
@@ -108,5 +171,11 @@ class BaseTranslatorTranslationTest < Test::Unit::TestCase
 
   test "target_float_type returns float" do
     assert_equal "float", @translator.send(:target_float_type)
+  end
+
+  private
+
+  def rewrite(code)
+    BaseTranslatorTestTranslator.new({}, "", code).translate.delete_prefix("HELPERS: \nFRAGMENT: ")
   end
 end

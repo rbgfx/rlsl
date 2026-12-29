@@ -129,6 +129,81 @@ class ShaderBuilderCoreTest < Test::Unit::TestCase
     end
   end
 
+  test "shows what the compiler printed when it fails" do
+    Dir.mktmpdir do |cache_dir|
+      failing = "sh -c 'echo to stdout; echo to stderr >&2; exit 1'"
+      compiler = RLSL::ShaderBuilder::NativeExtensionCompiler.new(:tools, cache_dir: cache_dir, make_command: failing)
+      error = assert_raise(RLSL::CompilationError) { compiler.build("void Init_tools(void) {}") }
+      assert_equal "sh failed for tools:\nto stdout\n\nto stderr\n", error.message
+    end
+  end
+
+  test "compiles without the settings of Bundler" do
+    Dir.mktmpdir do |cache_dir|
+      settings = "sh -c 'echo \"[$BUNDLE_GEMFILE]\"; exit 1'"
+      compiler = RLSL::ShaderBuilder::NativeExtensionCompiler.new(:tools, cache_dir: cache_dir, make_command: settings)
+      error = assert_raise(RLSL::CompilationError) { compiler.build("void Init_tools(void) {}") }
+      assert_equal "sh failed for tools:\n[]\n", error.message
+    end
+  end
+
+  test "starts over after an interrupted compilation" do
+    Dir.mktmpdir do |cache_dir|
+      compiler = RLSL::ShaderBuilder::NativeExtensionCompiler.new(:interrupted, cache_dir: cache_dir)
+      code = "void Init_interrupted(void) {}"
+      directory = File.join(cache_dir, compiler.extension_name_for(code))
+      Dir.mkdir(directory)
+      File.write(File.join(directory, "interrupted.o"), "half of an object file")
+      File.utime(Time.now + 60, Time.now + 60, File.join(directory, "interrupted.o"))
+
+      artifact = compiler.build(code)
+
+      assert_equal ["interrupted", directory], [artifact.ext_name, artifact.directory]
+      assert_operator File.size(artifact.file), :>, 1000
+    end
+  end
+
+  test "using a compiled shader again keeps it for another 30 days" do
+    Dir.mktmpdir do |cache_dir|
+      compiler = RLSL::ShaderBuilder::NativeExtensionCompiler.new(:kept, cache_dir: cache_dir)
+      compilations = 0
+      compiler.define_singleton_method(:run_command!) do |*, chdir:|
+        compilations += 1
+        File.write(File.join(chdir, "kept.#{RbConfig::CONFIG["DLEXT"]}"), "")
+      end
+      lock = File.join(compiler.build("void Init_kept(void) {}").directory, ".build.lock")
+      File.utime(Time.at(0), Time.at(0), lock)
+      compiler.build("void Init_kept(void) {}")
+
+      assert_equal 2, compilations, "one for extconf.rb and one for make"
+      assert_in_delta Time.now.to_f, File.mtime(lock).to_f, 60
+    end
+  end
+
+  test "asks for the block and the language of the source" do
+    builder = RLSL::ShaderBuilder.new(:incomplete)
+    {
+      -> { builder.helpers } => "helpers requires a block",
+      -> { builder.fragment } => "fragment requires a block",
+      -> { builder.helpers(:glsl) { "" } } => "helpers mode must be :c or :ruby",
+      -> { builder.fragment(:glsl) { "" } } => "fragment mode must be :c or :ruby"
+    }.each { |call, message| assert_equal message, assert_raise(ArgumentError, &call).message }
+  end
+
+  test "WGSL names that the shader itself needs are rejected" do
+    { fbm: :float, main: :float, image: :sampler2D, image_sampler: :float }.each_key do |name|
+      builder = RLSL::ShaderBuilder.new(:names)
+      builder.uniforms { sampler2D :image }
+      builder.functions { define name, returns: :float }
+      builder.helpers_source("def #{name}\n  1.0\nend")
+      builder.fragment_source("vec3(1.0)")
+      next assert_include(builder.build_wgsl_shader, "fn ") if name == :fbm
+
+      error = assert_raise(ArgumentError) { builder.build_wgsl_shader }
+      assert_equal "WGSL module name conflict: #{name}", error.message
+    end
+  end
+
   test "memoizes the build service until the definition changes" do
     builder = RLSL::ShaderBuilder.new(:memoized)
     first = builder.send(:build_service)

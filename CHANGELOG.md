@@ -7,6 +7,9 @@
 - Fixed: threads that compile shaders at the same time under Bundler keep the environment variables of the program. It could lose `RUBYOPT` and others for good.
 - Fixed: a damaged file in the cache, for example after a full disk, is compiled again. It raised a `LoadError` until someone deleted it.
 - Fixed: `rescue RLSL::Error` catches `RLSL::UniformValueError` too. It is still a kind of `ArgumentError`.
+- Fixed: `z, w = 0, 1` with a float `z` gives WGSL that compiles, also when a helper or an array has the whole numbers.
+- Fixed: C code with a comment inside a call, such as `sinf(x /* angle */)`, is translated to GLSL and MSL. It raised `Unbalanced delimiter`.
+- Changed: a whole number that needs more than 32 bits is an error. The C code cut it off, and the other targets did not compile.
 
 ## 1.7.0 - 2026-12-28
 

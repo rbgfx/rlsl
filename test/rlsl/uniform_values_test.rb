@@ -91,6 +91,63 @@ class UniformValuesTest < Test::Unit::TestCase
     end
   end
 
+  test "whole numbers and truth values are checked before a shader runs" do
+    normalize = ->(type, value) { RLSL::UniformTypes.normalize_value(type, value, name: :flag, shader_name: :switch) }
+    assert_equal [true, false, true, false], [true, false, 1, 0].map { |value| normalize.call(:bool, value) }
+    assert_equal [-2**31, 2**31 - 1], [-2**31, 2**31 - 1].map { |value| normalize.call(:int, value) }
+    { bool: [-1, 2, nil, "true"], int: [-2**31 - 1, 2**31, nil], float: ["wide", nil] }.each do |type, values|
+      values.each do |value|
+        error = assert_raise(RLSL::UniformValueError) { normalize.call(type, value) }
+        assert_equal "Invalid value for uniform :flag in switch: expected #{type}, got #{value.inspect}", error.message
+      end
+    end
+  end
+
+  test "Metal takes up to 256 bytes of uniforms" do
+    pack = lambda do |count|
+      names = Array.new(count) { |index| :"value#{index}" }
+      packer = RLSL::MSL::UniformBufferPacker.new(:full, names.to_h { |name| [name, :float] }, names)
+      packer.pack(1, 2, names.each_with_index.to_h { |name, index| [name, index] })
+    end
+    full = pack.call(62)
+
+    assert_equal [256, [1.0, 2.0, 0.0, 1.0], 61.0], [full.bytesize, full.unpack("e4"), full[-4..].unpack1("e")]
+    error = assert_raise(ArgumentError) { pack.call(63) }
+    assert_equal "Metal uniform buffer exceeds 256 bytes (260 bytes)", error.message
+    error = assert_raise(ArgumentError) { RLSL::MSL::UniformBufferPacker.new(:named, { a: :float }, [:a]).pack(1, 1, {}) }
+    assert_equal "Missing uniform :a in named", error.message
+  end
+
+  test "Metal aligns every uniform to its type" do
+    types = { on: :bool, place: :vec2, off: :bool, tint: :vec3, count: :int, all: :vec4, last: :float }
+    values = { on: true, place: [1, 2], off: false, tint: [3, 4, 5], count: -7, all: [6, 7, 8, 9], last: 10 }
+    data = RLSL::MSL::UniformBufferPacker.new(:aligned, types, types.keys).pack(640, 480, values)
+
+    assert_equal [640.0, 480.0, 1, 1.0, 2.0, 0], data.unpack("e2l<x4e2l<")
+    assert_equal [3.0, 4.0, 5.0], data[32, 12].unpack("e3")
+    assert_equal [-7], data[48, 4].unpack("l<")
+    assert_equal [6.0, 7.0, 8.0, 9.0, 10.0], data[64, 20].unpack("e5")
+  end
+
+  test "WGSL uniforms have the offsets of the language" do
+    layout = RLSL::WGSL::UniformLayout.build("resolution" => "vec2", time: :float, tint: :vec3, count: :int, place: :vec2, on: :bool, all: :vec4)
+
+    assert_equal({ resolution: 0, time: 8, tint: 16, count: 28, place: 32, on: 40, all: 48 }, layout[:fields].transform_values { |field| field[:offset] })
+    assert_equal({ offset: 0, type: :vec2 }, layout[:fields][:resolution])
+    assert_equal [64, 0, 16, 16, 32], [layout[:size], *[{}, { a: :float }, { a: :vec4 }, { a: :vec4, b: :int }].map { |fields| RLSL::WGSL::UniformLayout.build(fields)[:size] }]
+    error = assert_raise(ArgumentError) { RLSL::WGSL::UniformLayout.build(m: :mat4) }
+    assert_equal "unsupported WGSL uniform type: mat4", error.message
+  end
+
+  test "every texture has its own binding" do
+    builder = shader({ first: :sampler2D, time: :float, second: :sampler2D }, "vec3(textureSize(u.second), texture(u.first, frag_coord).x)")
+
+    assert_equal %w[2 first 3 second], builder.build_glsl_shader.scan(/binding = (\d)\) uniform sampler2D (\w+)/).flatten
+    wgsl = builder.build_wgsl_shader.scan(/@binding\((\d)\) var (\w+): (?:texture_2d<f32>|sampler);/)
+    assert_equal [%w[2 first], %w[3 first_sampler], %w[4 second], %w[5 second_sampler]], wgsl
+    assert_gpu_targets_compile(builder)
+  end
+
   private
 
   def shader(uniforms, fragment, &block)

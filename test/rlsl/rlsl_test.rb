@@ -49,7 +49,44 @@ class RLSLCacheDirTest < Test::Unit::TestCase
     end
   end
 
+  test "the cache is where the environment puts it, and in the temporary folder without a home" do
+    Dir.mktmpdir do |folder|
+      folder = File.realpath(folder)
+      caches = {
+        { "XDG_CACHE_HOME" => "#{folder}/xdg", "HOME" => "#{folder}/home" } => "#{folder}/xdg/rlsl/compiled",
+        { "XDG_CACHE_HOME" => "", "HOME" => "#{folder}/home" } => "#{folder}/home/.cache/rlsl/compiled",
+        { "XDG_CACHE_HOME" => nil, "HOME" => "#{folder}/home" } => "#{folder}/home/.cache/rlsl/compiled",
+        { "XDG_CACHE_HOME" => nil, "HOME" => "", "TMPDIR" => folder } => "#{folder}/rlsl/compiled"
+      }
+      caches.each do |environment, path|
+        assert_equal path, ruby(environment, "print RLSL.cache_dir")
+        assert_path_exist path
+      end
+    end
+  end
+
+  test "the temporary cache lasts until the process that made it ends" do
+    omit("needs fork") unless Process.respond_to?(:fork)
+
+    path = ruby({}, <<~RUBY)
+      path = RLSL.temporary_cache_dir
+      Process.wait(fork { exit })
+      abort "deleted by a child" unless File.directory?(path) && RLSL.temporary_cache_dir == path
+      print path
+    RUBY
+    assert_include File.basename(path), "rlsl"
+    assert_path_not_exist path
+  end
+
   test "CACHE_DIR constant is defined" do
     assert_not_nil RLSL::CACHE_DIR
+  end
+
+  private
+
+  def ruby(environment, script)
+    output, status = Open3.capture2e(environment, RbConfig.ruby, "-I#{File.expand_path("../../lib", __dir__)}", "-rrlsl", "-e", script)
+    assert status.success?, output
+    output
   end
 end

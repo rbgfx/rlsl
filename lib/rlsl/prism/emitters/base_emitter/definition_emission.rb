@@ -123,14 +123,12 @@ module RLSL
           end
 
           def emit_multiple_assignment(node)
-            value_code = emit(node.value)
-
             if node.value.is_a?(IR::FuncCall)
-              emit_multi_return_assignment(node, value_code)
+              emit_multi_return_assignment(node, emit(node.value))
             elsif node.value.is_a?(IR::ArrayLiteral)
               emit_literal_assignment(node)
             else
-              emit_indexed_assignment(node, value_code)
+              emit_indexed_assignment(node)
             end
           end
 
@@ -152,21 +150,24 @@ module RLSL
             temporary = next_temporary_name("result")
             lines = [emit_temporary_declaration("#{func_name}_result", temporary, value_code)]
             node.targets.each_with_index do |target, index|
-              lines << "#{emit_multiple_assignment_target(target, node.declarations[index])} = #{temporary}.v#{index}"
+              part = IR::FieldAccess.new(IR::VarRef.new(temporary), :"v#{index}", Array(node.value.type)[index])
+              lines << "#{emit_multiple_assignment_target(target, node.declarations[index])} = #{emit_typed_argument(part, target.type)}"
             end
             lines.join(";\n#{indent}")
           end
 
-          def emit_indexed_assignment(node, value_code)
+          def emit_indexed_assignment(node)
+            element_type = TypeShapes.element_type(node.value.type) if TypeShapes.array?(node.value.type)
             node.targets.each_with_index.map do |target, index|
-              "#{emit_multiple_assignment_target(target, node.declarations[index])} = #{value_code}[#{index}]"
+              element = IR::ArrayIndex.new(node.value, IR::Literal.new(index, :int), element_type)
+              "#{emit_multiple_assignment_target(target, node.declarations[index])} = #{emit_typed_argument(element, target.type)}"
             end.join(";\n#{indent}")
           end
 
           def emit_literal_assignment(node)
-            temporaries = node.value.elements.map do |element|
+            temporaries = node.value.elements.zip(node.targets).map do |element, target|
               name = next_temporary_name("value")
-              [name, emit_temporary_declaration(type_name(element.type || :float), name, emit(element))]
+              [name, emit_temporary_declaration(type_name(target.type || :float), name, emit_typed_argument(element, target.type))]
             end
             lines = temporaries.map(&:last)
             node.targets.each_with_index do |target, index|
