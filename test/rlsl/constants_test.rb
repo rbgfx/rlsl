@@ -125,6 +125,32 @@ class ConstantsTest < Test::Unit::TestCase
     assert_equal "const float K = 0.5;\nfloat k = 0.25;\nreturn float3(K + k);\n", transpile("K = 0.5\n$k = 0.25\nvec3(K + $k)", :msl)
   end
 
+  test "only GLSL compares whole arrays" do
+    source = "a = [1.0, 2.0]\nb = [1.0, 3.0]\na == b ? vec3(1.0) : vec3(0.0)"
+    assert_include transpile(source), "if (a == b)"
+    %i[c msl wgsl].each { |target| assert_refused(4, "Cannot compare whole arrays on #{target.to_s.upcase}; compare their elements") { transpile(source, target) } }
+    assert_refused(4, "Cannot apply == to array_float and float; use its elements, as in a[0]") { transpile("a = [1.0, 2.0]\nb = 1.0\na == b ? vec3(1.0) : vec3(0.0)") }
+  end
+
+  test "a method that returns several values returns as many as it says" do
+    pair = ->(body) { RLSL::Prism::Transpiler.new({}, {}).transpile_helpers_source("def pair(x)\n  #{body}\nend", :glsl, { pair: { returns: %i[float float], params: { x: :float } } }) }
+    { "x" => ":float", "[x, x, x]" => "[:float, :float, :float]", "[x, vec2(x)]" => "[:float, :vec2]" }.each do |body, type|
+      assert_refused(2, "Function pair returns #{type}, expected [:float, :float]") { pair.call(body) }
+    end
+    assert_include pair.call("[x, 1]"), "return pair_result(x, float(1));"
+  end
+
+  test "methods cannot have the names that a WGSL module needs" do
+    %i[main shader_fragment rlsl_mod output_texture u color_sampler].each do |name|
+      builder = RLSL::ShaderBuilder.new(:names)
+      builder.uniforms { sampler2D :color }
+      builder.functions { define name, returns: :float, params: { x: :float } }
+      builder.helpers_source("def #{name}(x)\n  x\nend")
+      builder.fragment_source("vec3(#{name}(1.0))")
+      assert_equal "WGSL module name conflict: #{name}", assert_raise(ArgumentError) { builder.build_wgsl_shader }.message
+    end
+  end
+
   private
 
   def transpile(fragment, target = :glsl)
