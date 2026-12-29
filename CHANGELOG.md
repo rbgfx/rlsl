@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.8.0 - 2026-12-30
 
 - Fixed: shaders compile when the user may not write to the cache, for example in a container with a read-only file system. They use compiled shaders of the cache, or a temporary folder.
 - Changed: without `make` or a C compiler, the error says what to install.
