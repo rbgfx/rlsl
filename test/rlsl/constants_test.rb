@@ -91,6 +91,40 @@ class ConstantsTest < Test::Unit::TestCase
     assert_raise_message("Unable to parse source unit params") { RLSL::Prism::Transpiler.new({}, {}).transpile_source("|a, 1|\nvec3(1.0)", :glsl) }
   end
 
+  test "several assignments can change the counter of a loop and a parameter" do
+    assert_shader_color([0.75, 0.375, 0.0], <<~RUBY)
+      sum = 0.0
+      last = 0
+      3.times do |i|
+        i, part = i + 1, 0.25
+        sum += part
+        last = i
+      end
+      vec3(sum, last * 0.125, 0.0)
+    RUBY
+    assert_shader_color([0.75, 0.75, 0.75], "vec3(turn(0.25, 0.5))", helpers: "def turn(x, y)\n  x, y = y, x\n  x + y * 1.0\nend") do
+      define :turn, returns: :float, params: { x: :float, y: :float }
+    end
+  end
+
+  test "vectors to the power of vectors, and matrices times whole numbers" do
+    assert_shader_color([0.25, 0.5, 1.0], "vec3(0.5) ** vec3(2.0, 1.0, 0.0)")
+    assert_refused(2, "Vector size mismatch for **: vec3 and vec2") { transpile("vec3(0.5) ** vec2(2.0)") }
+    assert_shader_color([0.5, 0.5, 0.5], "m = mat2(0.25) * 2\nn = 2 * mat2(0.25)\nvec3((m * vec2(1.0)).x, (n * vec2(1.0)).y, 0.5)")
+  end
+
+  test "only the counter that a method gives is known" do
+    assert_refused(4, "i may have no value here; assign it before the condition or loop that sets it") do
+      transpile("a = [0.25, 0.5]\nsum = 0.0\na.each { |v, i| sum += v * i }\nvec3(sum)")
+    end
+    assert_refused(2, "Unknown constant Array (define it in the shader or its helpers, or declare a uniform)") { transpile("a = Array.filled(4, 0.5)\nvec3(a[0])") }
+    assert_refused(3, "Wrong number of arguments for min: expected 2, got 1") { transpile("x = u.time\nvec3(x.min)") }
+  end
+
+  test "MSL tells constants of the shader from its variables" do
+    assert_equal "const float K = 0.5;\nfloat k = 0.25;\nreturn float3(K + k);\n", transpile("K = 0.5\n$k = 0.25\nvec3(K + $k)", :msl)
+  end
+
   private
 
   def transpile(fragment, target = :glsl)

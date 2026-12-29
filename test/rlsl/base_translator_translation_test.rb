@@ -95,6 +95,11 @@ class BaseTranslatorTranslationTest < Test::Unit::TestCase
     assert_equal "a;\nb # replaced_func(1)", rewrite("a;\nb # test_func(1)")
   end
 
+  test "a directive ends at an empty line, and a comment behind its own stars" do
+    assert_equal "#define A test_func(1) \\\n\nreplaced_func(1)", rewrite("#define A test_func(1) \\\n\ntest_func(1)")
+    assert_equal "/*/ test_func(1) */ replaced_func(1)", rewrite("/*/ test_func(1) */ test_func(1)")
+  end
+
   test "names what is not closed" do
     {
       "/* test_func(1)" => "Unterminated block comment in translation source",
